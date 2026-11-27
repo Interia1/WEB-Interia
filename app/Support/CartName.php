@@ -10,8 +10,8 @@ class CartName
             throw new \LogicException('Názov košíka nie je platný text UTF-8.');
         }
 
-        return count($characters[0]) > 15
-            ? implode('', array_slice($characters[0], 0, 15)).'…'
+        return count($characters[0]) > 10
+            ? implode('', array_slice($characters[0], 0, 10)).'…'
             : $name;
     }
 }

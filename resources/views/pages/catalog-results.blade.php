@@ -1,7 +1,10 @@
 @if ($products->isNotEmpty())
     <div class="shop-product-table">
     <div class="shop-product-head" aria-hidden="true">
-        <span></span><span>Produkt</span><span></span><span>Dostupnosť</span><span>Cena</span><span>Kategória</span>
+        <span>Produkt</span>
+        <span class="shop-product-head-info"><span>Názov</span><span>Kód tovaru</span></span>
+        <span class="shop-product-head-carts">Košíky</span>
+        <span>Dostupnosť</span><span>Cena</span>
     </div>
     <ul class="shop-product-list" aria-label="Produkty">
         @foreach ($products as $product)
@@ -40,14 +43,22 @@
                 </div>
                 <div class="shop-product-info">
                     <h2 class="shop-product-name"><a data-product-link href="{{ $productUrl }}" title="{{ $product->name }}" aria-label="{{ $product->name }}">@foreach ($productNameLines as $line)@if (! $loop->first)<br aria-hidden="true">@endif{{ $line }}@endforeach</a></h2>
-                    <span class="shop-product-meta shop-product-code"><span>Kód tovaru:</span> <span class="shop-product-code-value" title="{{ $product->sku ?: 'neuvedený' }}">{{ $product->sku ?: 'neuvedený' }}</span></span>
+                    <span class="shop-product-meta shop-product-code"><span class="shop-product-code-value" title="{{ $product->sku ?: 'neuvedený' }}">{{ $product->sku ?: 'neuvedený' }}</span></span>
                 </div>
                 <div class="shop-product-details">
                     <div class="shop-product-actions">
-                        @if ($surcharge || $surchargeAmounts)
+                        @if ($product->surcharge_net !== null || $surcharge || $surchargeAmounts)
+                            @php
+                                $label = $product->surcharge_net !== null ? $product->surcharge_name : ($surcharge ? 'S príplatkom: '.$surcharge->value : null);
+                                $amounts = $product->surcharge_net !== null
+                                    ? number_format((float) $product->surcharge_net, 2, ',', ' ').' '.$product->currency.' bez DPH / '.number_format($product->surchargeWithVat(), 2, ',', ' ').' '.$product->currency.' s DPH'
+                                    : implode(' / ', $surchargeAmounts);
+                            @endphp
                             <strong class="shop-product-surcharge">
-                                @if ($surcharge)<span>S príplatkom: {{ $surcharge->value }}</span>@endif
-                                @if ($surchargeAmounts)<span>{{ implode(' / ', $surchargeAmounts) }}</span>@endif
+                                <span class="shop-surcharge-line">
+                                    @if ($label !== null)<span class="shop-surcharge-name" title="{{ $label }}">{{ $label }}{{ $amounts !== '' ? ':' : '' }}</span>@endif
+                                    @if ($amounts !== '')<span class="shop-surcharge-price">{{ $amounts }}</span>@endif
+                                </span>
                             </strong>
                         @endif
                         <div class="shop-product-controls">
@@ -85,10 +96,18 @@
                     </div>
                     <span class="shop-product-availability {{ $product->availability === 'Skladom' ? 'shop-in-stock' : '' }}">{{ $product->availability }}</span>
                     <div class="shop-product-pricing">
-                        <strong class="shop-product-price">{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $product->currency }}</strong>
-                        <span class="shop-product-meta">Partnerská cena: nedostupná</span>
+                        <div class="shop-product-price">
+                            <strong>{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $product->currency }}</strong>
+                            <span class="shop-product-meta">bez DPH</span>
+                        </div>
+                        <div class="shop-product-price">
+                            <strong>{{ number_format($product->priceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</strong>
+                            <span class="shop-product-meta">s DPH</span>
+                        </div>
+                        <span class="shop-product-meta shop-partner-price-label">Partnerská:</span>
+                        <span class="shop-product-meta">nedostupná<span class="visually-hidden"> bez DPH</span></span>
+                        <span class="shop-product-meta">nedostupná<span class="visually-hidden"> s DPH</span></span>
                     </div>
-                    <span class="shop-product-category">{{ $product->category_label }}</span>
                 </div>
                 <a class="shop-product-detail shop-icon-button" data-product-link href="{{ $productUrl }}" aria-label="Detail: {{ $product->name }}" title="Zobraziť detail"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
             </li>

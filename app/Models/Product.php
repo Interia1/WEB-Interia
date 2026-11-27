@@ -12,6 +12,8 @@ class Product extends Model
 {
     public const SALES_UNITS = ['ks', 'm', 'm²', 'kg', 'l', 'bal.'];
 
+    public const VAT_RATE_PERCENT = 23;
+
     /** @use HasFactory<ProductFactory> */
     use HasFactory, Searchable;
 
@@ -30,6 +32,8 @@ class Product extends Model
         'category',
         'category_label',
         'price',
+        'surcharge_name',
+        'surcharge_net',
         'currency',
         'availability',
         'short_description',
@@ -47,10 +51,26 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
+            'surcharge_net' => 'decimal:2',
             'minimum_order_quantity' => 'integer',
             'order_increment' => 'integer',
             'is_featured' => 'boolean',
         ];
+    }
+
+    public function priceWithVat(): float
+    {
+        return self::withVat((float) $this->price);
+    }
+
+    public function surchargeWithVat(): ?float
+    {
+        return $this->surcharge_net === null ? null : self::withVat((float) $this->surcharge_net);
+    }
+
+    private static function withVat(float $amount): float
+    {
+        return round($amount * (1 + self::VAT_RATE_PERCENT / 100), 2);
     }
 
     /**

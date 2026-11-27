@@ -109,12 +109,21 @@ class ShoppingController extends Controller
     public function adjustCartQuantity(Request $request, Product $product): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
-            'change' => ['required', Rule::in(['increase', 'decrease'])],
+            'change' => ['required', Rule::in(['increase', 'decrease', 'set'])],
             'cart_id' => ['nullable', 'integer', 'min:1'],
+            'cart_quantity' => ['required_if:change,set', 'integer', 'min:0', 'max:100000'],
         ]);
+        if ($data['change'] === 'set') {
+            CartQuantity::validate($product, (int) $data['cart_quantity']);
+        }
         if (! $request->user()) {
             abort_if(isset($data['cart_id']), 404);
-            (new GuestCart($request->session()))->adjust($product, $data['change'] === 'increase');
+            $cart = new GuestCart($request->session());
+            if ($data['change'] === 'set') {
+                $cart->set($product, (int) $data['cart_quantity']);
+            } else {
+                $cart->adjust($product, $data['change'] === 'increase');
+            }
         } else {
             DB::transaction(function () use ($request, $product, $data) {
                 $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
@@ -123,7 +132,9 @@ class ShoppingController extends Controller
                     ? $cartQuery->whereKey($data['cart_id'])->firstOrFail()
                     : $cartQuery->where('is_default', true)->firstOrFail();
                 $existing = $cart->products()->whereKey($product->id)->first();
-                $quantity = CartQuantity::adjust($product, $existing?->pivot->quantity ?? 0, $data['change'] === 'increase');
+                $quantity = $data['change'] === 'set'
+                    ? (int) $data['cart_quantity']
+                    : CartQuantity::adjust($product, $existing?->pivot->quantity ?? 0, $data['change'] === 'increase');
                 if ($quantity === 0) {
                     $cart->products()->detach($product->id);
                 } else {

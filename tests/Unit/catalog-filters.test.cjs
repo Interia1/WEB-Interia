@@ -15,8 +15,8 @@ test('desktop catalog reserves the filter column even when the panel is closed',
     assert.match(desktopStyles, /\.shop-category-dropdown\s*\{[^}]*width:\s*11rem;/);
 });
 
-test('medium desktop widths reserve name space by narrowing availability and category columns', () => {
-    assert.match(styles, /@media \(min-width:\s*1200px\) and \(max-width:\s*1399\.98px\)\s*\{[\s\S]*?@supports \(grid-template-columns:\s*subgrid\)\s*\{\s*\.shop-product-table\s*\{\s*grid-template-columns:\s*0\.875rem 4\.875rem minmax\(18\.5rem,\s*1\.6fr\) minmax\(17rem, max-content\) 3\.5rem 5\.5rem minmax\(3rem,\s*1fr\)/);
+test('medium desktop widths reserve name space while widening availability', () => {
+    assert.match(styles, /@media \(min-width:\s*1200px\) and \(max-width:\s*1399\.98px\)\s*\{[\s\S]*?@supports \(grid-template-columns:\s*subgrid\)\s*\{\s*\.shop-product-table\s*\{\s*grid-template-columns:\s*0\.875rem 4\.875rem minmax\(12rem,\s*1\.6fr\) minmax\(22rem, max-content\) 4\.5rem 5\.5rem minmax\(3\.5rem,\s*1fr\)/);
 });
 
 test('hovering a product row applies a subtle background on hover-capable devices', () => {
@@ -40,8 +40,8 @@ test('product names use compact Arial lines with responsive width', () => {
     const grid = styles.match(/\.shop-product-head,\s*\.shop-product-row\s*\{([^}]*)\}/);
     const name = styles.match(/\.shop-product-name\s*\{([^}]*)\}/);
     assert.ok(grid && name);
-    assert.match(grid[1], /minmax\(29em,\s*1\.6fr\)/);
-    assert.match(grid[1], /17rem\s+6\.5rem\s+7\.5rem/);
+    assert.match(grid[1], /minmax\(18em,\s*1\.6fr\)/);
+    assert.match(grid[1], /22rem\s+5rem\s+7\.5rem/);
     assert.match(grid[1], /font-family:\s*Arial,\s*sans-serif;/);
     assert.match(grid[1], /font-size:\s*0\.9375rem;/);
     assert.match(name[1], /width:\s*100%;/);
@@ -50,7 +50,8 @@ test('product names use compact Arial lines with responsive width', () => {
     assert.match(name[1], /font-family:\s*Arial,\s*sans-serif;/);
     assert.match(name[1], /font-size:\s*0\.8125rem;/);
     assert.match(name[1], /line-height:\s*1\.15;/);
-    assert.match(styles, /@media \(max-width:\s*1199\.98px\)\s*\{\s*\.shop-product-head\s*\{\s*display:\s*none;/);
+    assert.match(styles, /\.shop-catalog-total\s*\{\s*position:\s*sticky;\s*top:\s*0;/);
+    assert.match(styles, /\.shop-product-head\s*\{\s*position:\s*sticky;\s*top:\s*calc\(var\(--catalog-nav-height, 4rem\) \+ var\(--catalog-count-height, 0px\)\)/);
 });
 
 test('purchase controls use the grid gap without extra left padding', () => {
@@ -58,24 +59,26 @@ test('purchase controls use the grid gap without extra left padding', () => {
 });
 
 test('availability and price follow purchase controls on desktop and mobile', () => {
-    assert.match(styles, /\.shop-product-head,\s*\.shop-product-row\s*\{[^}]*17rem\s+6\.5rem\s+7\.5rem\s+minmax\(3\.75rem, 1fr\)/);
-    assert.match(styles, /\.shop-product-table\s*\{[^}]*grid-template-columns:[^;]*minmax\(17rem, max-content\)\s+fit-content\(7rem\)\s+7\.5rem\s+minmax\(3\.75rem, 1fr\)/);
+    assert.match(styles, /\.shop-product-head,\s*\.shop-product-row\s*\{[^}]*22rem\s+5rem\s+7\.5rem\s+minmax\(3\.75rem, 1fr\)/);
+    assert.match(styles, /\.shop-product-table\s*\{[^}]*grid-template-columns:[^;]*minmax\(22rem, max-content\)\s+5rem\s+7\.5rem\s+minmax\(3\.75rem, 1fr\)/);
     assert.match(styles, /\.shop-product-head,\s*\.shop-product-list,\s*\.shop-product-row\s*\{\s*display:\s*grid;\s*grid-column:\s*1 \/ -1;\s*grid-template-columns:\s*subgrid;/);
-    assert.match(styles, /\.shop-product-head > :nth-child\(4\),\s*\.shop-product-availability\s*\{\s*padding-left:\s*0\.5rem;/);
+    assert.match(styles, /\.shop-product-availability,\s*\.shop-product-head > :nth-child\(4\)\s*\{\s*transform:\s*translateX\(-1\.75rem\);/);
+    assert.match(styles, /\.shop-product-detail\s*\{\s*grid-column:\s*8;/);
     assert.match(styles, /\.shop-product-head > :nth-child\(4\),\s*\.shop-product-head > :nth-child\(5\)\s*\{\s*text-align:\s*center;/);
     assert.match(styles, /\.shop-product-availability\s*\{\s*text-align:\s*center;/);
-    assert.match(styles, /\.shop-product-pricing\s*\{\s*text-align:\s*center;/);
+    assert.match(styles, /\.shop-product-pricing\s*\{\s*grid-column:\s*6 \/ 8;/);
+    assert.match(styles, /\.shop-product-pricing\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);\s*text-align:\s*center;/);
     assert.match(styles, /\.shop-product-price\s*\{\s*text-align:\s*center;/);
     assert.match(styles, /\.shop-product-actions\s*\{[^}]*grid-row:\s*1;/);
     assert.match(styles, /\.shop-product-availability\s*\{\s*grid-column:\s*1;\s*grid-row:\s*2;/);
     assert.match(styles, /\.shop-product-pricing\s*\{\s*grid-column:\s*2;\s*grid-row:\s*2;/);
-    assert.match(styles, /\.shop-product-category\s*\{\s*grid-column:\s*1 \/ 3;\s*grid-row:\s*3;/);
 });
 
 test('desktop availability is aligned with the cart controls even with a surcharge', () => {
     assert.match(styles, /\.shop-product-actions\s*\{[^}]*display:\s*grid;[^}]*gap:\s*0\.2rem;/);
     assert.match(styles, /\.shop-product-meta\s*\{[^}]*font-size:\s*0\.6875rem;[^}]*line-height:\s*1\.25;/);
     assert.match(styles, /\.shop-product-actions\s*\{\s*align-self:\s*end;/);
+    assert.match(styles, /\.shop-product-controls\s*\{\s*justify-content:\s*center;\s*padding-left:\s*0\.5rem;/);
     assert.match(styles, /\.shop-product-availability\s*\{\s*display:\s*flex;\s*align-items:\s*center;\s*justify-content:\s*center;\s*align-self:\s*end;\s*height:\s*2rem;/);
 });
 
@@ -83,8 +86,7 @@ test('product codes remain in the layout below product names', () => {
     assert.match(styles, /\.shop-product-info\s*\{[^}]*grid-template-rows:\s*auto 1fr;[^}]*align-self:\s*stretch;/);
     assert.match(styles, /\.shop-product-info\s*\{\s*grid-template-rows:\s*1fr auto;/);
     assert.doesNotMatch(styles, /\.shop-product-code\s*\{[^}]*position:\s*absolute;/);
-    assert.match(styles, /\.shop-product-code\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*max-content minmax\(0,\s*10ch\);[^}]*align-items:\s*baseline;[^}]*justify-self:\s*end;[^}]*align-self:\s*end;[^}]*width:\s*max-content;[^}]*max-width:\s*100%;[^}]*margin:\s*0 0 0\.25rem;[^}]*font-family:\s*monospace;[^}]*font-size:\s*0\.75rem;[^}]*font-weight:\s*600;[^}]*text-align:\s*left;/);
-    assert.match(styles, /\.shop-product-code > :first-child\s*\{[^}]*font-family:\s*"Manrope",\s*"Segoe UI",\s*sans-serif;[^}]*font-size:\s*0\.6875rem;[^}]*font-weight:\s*400;/);
+    assert.match(styles, /\.shop-product-code\s*\{[^}]*width:\s*10ch;[^}]*max-width:\s*100%;[^}]*font-family:\s*monospace;[^}]*font-size:\s*0\.875rem;/);
     assert.match(styles, /\.shop-product-code-value\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;[^}]*color:\s*#334155;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/);
 });
 
@@ -108,6 +110,7 @@ function setup({ href = 'http://localhost/eshop/katalog', category = '', buttons
         return element;
     };
     const form = {
+        getBoundingClientRect() { return { bottom: 0 }; },
         action: location.href,
         elements: { q: { value: '' }, category: { value: category }, sort: { value: 'recommended' } },
         filterEntries: [],

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
+use App\Models\CatalogCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -10,6 +11,82 @@ use Tests\TestCase;
 class InternalProductManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_saved_surcharge_type_remains_available_for_other_products(): void
+    {
+        $this->actingAs(User::factory()->contentManager()->create());
+        $product = Product::factory()->create();
+        $url = route('internal.products.update', $product);
+        $data = ['surcharge_name' => 'Špeciálne balenie', 'surcharge_net' => '5.00'] + $product->toArray();
+        $this->put($url, $data)->assertSessionHasNoErrors();
+        $this->put($url, $data)->assertSessionHasNoErrors();
+        $this->put($url, ['surcharge_net' => '7.50'] + $data)->assertSessionHasNoErrors();
+        $this->put($url, ['surcharge_name' => '', 'surcharge_net' => ''] + $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('surcharge_price_suggestions', ['name' => 'Špeciálne balenie', 'currency' => $product->currency, 'net' => 7.50]);
+        foreach ([route('internal.products.create'), route('internal.products.edit', $product)] as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, '<option value="Špeciálne balenie"></option>'));
+        }
+    }
+
+    public function test_fixed_surcharge_is_editable_and_never_included_in_cart_total(): void
+    {
+        $product = Product::factory()->create(['price' => 10, 'currency' => 'EUR', 'minimum_order_quantity' => 1]);
+        $data = $product->toArray();
+        $this->actingAs(User::factory()->contentManager()->create());
+        $edit = route('internal.products.update', $product);
+        $data['surcharge_name'] = 'Dovozný príplatok';
+        $this->put($edit, $data)->assertSessionHasErrors([
+            'surcharge_net' => 'Zadajte sumu príplatku bez DPH alebo vymažte druh príplatku.',
+        ]);
+        $data['surcharge_net'] = '50.00';
+        $this->put($edit, ['surcharge_name' => ''] + $data)->assertSessionHasErrors([
+            'surcharge_name' => 'Zadajte druh príplatku alebo vymažte jeho sumu.',
+        ]);
+        $this->put($edit, $data)->assertSessionHasNoErrors();
+        $this->get(route('internal.products.edit', $product))->assertOk()->assertSee('value="50.00"', false);
+        $this->get(route('eshop.catalog.index'))->assertOk()->assertSeeInOrder([
+            'title="Dovozný príplatok">Dovozný príplatok:</span>', '<span class="shop-surcharge-price">50,00 EUR bez DPH / 61,50 EUR s DPH</span>',
+            'class="shop-cart-primary"', '10,00 EUR', '12,30 EUR',
+        ], false);
+        $this->post(route('eshop.cart.add', $product), ['quantity' => 2])->assertSessionHasNoErrors();
+        $this->get('/')->assertOk()->assertSee('20,00 €')->assertDontSee('70,00 €');
+        $this->put($edit, array_merge($data, ['surcharge_name' => '', 'surcharge_net' => '']))->assertSessionHasNoErrors();
+        $this->get(route('eshop.catalog.index'))->assertDontSee('Dovozný príplatok');
+    }
+
+    public function test_missing_required_parameters_explain_why_product_was_not_saved(): void
+    {
+        $category = CatalogCategory::create(['slug' => 'hinges', 'name' => 'Hinges']);
+        $brand = $category->parameters()->create(['name' => 'Farba', 'type' => 'select', 'options' => ['Biela'], 'required' => true]);
+        $angle = $category->parameters()->create(['name' => 'Dĺžka', 'type' => 'number', 'required' => true]);
+        $product = Product::factory()->create(['category' => 'hinges', 'category_label' => 'Hinges']);
+        $data = [...$product->toArray(), 'name' => 'Nový názov', 'parameters' => []];
+        $this->actingAs(User::factory()->contentManager()->create());
+
+        $this->from(route('internal.products.edit', $product))
+            ->put(route('internal.products.update', $product), $data)
+            ->assertRedirect(route('internal.products.edit', $product))
+            ->assertSessionHasErrors(['parameters.'.$brand->id, 'parameters.'.$angle->id]);
+        $this->assertNotSame('Nový názov', $product->fresh()->name);
+        $this->get(route('internal.products.edit', $product))->assertOk()
+            ->assertSee('Produkt sa neuložil.')
+            ->assertSee('Parameter Farba je povinný.')
+            ->assertSee('Parameter Dĺžka je povinný.');
+    }
+
+    public function test_product_editor_explains_fields_and_category_parameters(): void
+    {
+        $category = CatalogCategory::create(['slug' => 'hinges', 'name' => 'Hinges']);
+        $category->parameters()->create(['name' => 'Farba', 'type' => 'select', 'options' => ['Biela'], 'required' => true]);
+        $this->actingAs(User::factory()->contentManager()->create())
+            ->get(route('internal.products.create', ['category' => 'hinges']))->assertOk()
+            ->assertSee('Nápoveda: Názov produktu')
+            ->assertSee('Nápoveda: Kód kategórie')
+            ->assertSee('Nápoveda: Farba')
+            ->assertSee('Tento údaj je povinný.')
+            ->assertSee('/js/internal-field-help.js', false);
+    }
 
     public function test_content_manager_can_create_update_and_delete_a_product(): void
     {

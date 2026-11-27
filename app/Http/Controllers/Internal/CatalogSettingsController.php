@@ -31,7 +31,13 @@ class CatalogSettingsController extends Controller
 
     public function storeParameter(Request $request, CatalogCategory $category)
     {
-        $category->parameters()->create($this->validated($request, $category));
+        $parameter = $category->parameters()->create($this->validated($request, $category));
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Parameter bol pridaný.',
+                'editor' => view('internal._filter-editor', compact('parameter'))->render(),
+            ], 201);
+        }
 
         return redirect()->route('internal.catalog.index', ['category' => $category->id])->with('status', 'Parameter bol pridaný.');
     }
@@ -45,6 +51,9 @@ class CatalogSettingsController extends Controller
             throw ValidationException::withMessages(['options_text' => 'Používaný typ alebo možnosti nemožno odstrániť. Najprv upravte hodnoty produktov.']);
         }
         $parameter->update($data);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Parameter bol uložený.', 'name' => $parameter->name]);
+        }
 
         return redirect()->route('internal.catalog.index', ['category' => $parameter->catalog_category_id])->with('status', 'Parameter bol uložený.');
     }
@@ -58,6 +67,7 @@ class CatalogSettingsController extends Controller
             'options_text' => ['nullable', 'required_if:type,select', 'string', 'max:10000'],
             'required' => ['nullable', 'boolean'],
             'filterable' => ['nullable', 'boolean'],
+            'range_filterable' => ['nullable', 'boolean'],
             'position' => ['required', 'integer', 'between:0,65535'],
         ]);
         $options = collect(preg_split('/\R/u', $data['options_text'] ?? ''))->map(fn ($value) => trim($value))->filter(fn ($value) => $value !== '')->unique()->values();
@@ -69,6 +79,7 @@ class CatalogSettingsController extends Controller
         $data['unit'] = $data['type'] === 'number' ? ($data['unit'] ?? null) : null;
         $data['required'] = $request->boolean('required');
         $data['filterable'] = $request->boolean('filterable');
+        $data['range_filterable'] = $data['type'] === 'number' ? $request->boolean('range_filterable') : true;
 
         return $data;
     }

@@ -3,10 +3,17 @@
 ## Administrator: definicie
 
 1. Otvorte `/interna/kategorie` cez internu navigaciu **Kategorie a filtre**.
-2. Rozbalte existujucu kategoriu alebo vytvorte novu s jedinecnym kodom.
-3. Pridajte parameter: nazov, typ, poradie, povinnost a viditelnost filtra.
+   Na kazdej stranke internej administracie otvori odkaz **E-shop** na lavom okraji zakaznicky katalog.
+   Pri rolovani zostava v strede vysky obrazovky aj na mobile.
+2. Rozbalte riadok **Kategória: názov** alebo vytvorte novu kategoriu s jedinecnym kodom.
+   Nadpisy **Kategória: názov** a **Filter: názov** su priamo v deliacich ciarach,
+   na sirokej obrazovke priblizne 2 cm od laveho okraja. Samotne nazvy su
+   kurzivou; nazov kategorie je vacsi ako nazov filtra.
+3. Cez **Pridať filter** hned pod nazvom rozbalenej kategorie pridajte parameter:
+   nazov, typ, poradie, povinnost a viditelnost filtra.
 4. Pre vyber zo zoznamu zadajte moznosti po riadkoch (najviac 100).
-   Pre cislo mozete pridat jednotku; treti typ je ano/nie.
+   Pre cislo mozete pridat jednotku a mozete zapnut alebo vypnut
+   zobrazenie rozsahu od/do; treti typ je ano/nie.
 5. Ulozte. Filtre sa zobrazia podla poradia v rozbalovacej ponuke
   prislusnej kategorie pod vyhladavanim.
 
@@ -14,9 +21,23 @@ Definicie moze menit iba administrator. Spravca obsahu moze vyplnat hodnoty
 produktov, nie menit definicie. Typ alebo moznost, ktoru uz pouzivaju produkty,
 sa neda odstranit bez predchadzajucej upravy hodnot. Vypnutie **Zobrazit filter**
 skryje ovladanie pre zakaznika, ale zachova udaje v detaile produktu.
+Ak je zapnute **Zobrazit filter**, ale ciselny filter nema zapnuty rozsah,
+upozornenie vysvetli, preco sa v katalogu nezobrazi. Pri vybere zo zoznamu
+treba zadat aspon jednu moznost; prazdny zoznam sa neda ulozit.
+S JavaScriptom sa filter ulozi bez nacitania celej stranky. Rozbalene kategorie,
+pozicia aj rozpracovane hodnoty ostatnych filtrov zostanu zachovane. Vysledok
+ulozenia alebo chyba sa zobrazi priamo pri filtri. Zmenene poradie sa v editore
+premietne pri dalsom nacitani, aby sa filter pri ukladani nepresunul.
+Filter pod kurzorom ma vyraznejsie sive pozadie. Pri uprave ma cely filter modre pozadie,
+tmavomodry ram a hrubsi pruh vlavo. Po zmene zvyraznenie pod mysou zostane,
+az kym kurzor neopusti filter. Sive ciary oddeluju filtre, hrubsie modre ciary kategorie.
+Trojuholnik pri poliach filtrov a produktov otvori napovedu prejdenim mysou,
+kliknutim alebo klavesnicou.
 
 Novy povinny parameter sa nevyplni existujucim produktom automaticky.
 Pri ich dalsom ulozeni bude povinny; doplnit ho mozno hromadnou upravou.
+Ak produkt neprejde kontrolou, formular vypise dovody a oznaci chybajuce
+povinne udaje pri poliach.
 
 ## Rychle vyplnanie
 
@@ -40,9 +61,16 @@ Starsia odpoved nikdy neprepise novsi vyber. Pri chybe sa zachovaju predosle
 vysledky a zobrazi sa chyba; poziadavku mozno zopakovat tlacidlom hladania.
 
 Moznosti jedneho filtra sa spajaju cez ALEBO, rozne parametre cez A ZAROVEN.
-Ciselne hranice su vratane zadanej hodnoty. Vyberove filtre ponukaju hodnoty
-pouzite v celej zvolenej kategorii; zoznam sa nezuzuje po kazdom zaskrtnuti,
-aby sa dali rychlo kombinovat alternativy. Dlhe zoznamy maju lokalne hladanie.
+Ciselne hranice su vratane zadanej hodnoty. Pri cislach sa od-do zobrazi iba
+ak je to povolene nastavenim filtra. Vyberove filtre ponukaju cele nastavenie
+moznosti zoznamu z administracie; zoznam sa nezuzuje po kazdom zaskrtnuti,
+aby sa dali rychlo kombinovat aj alternativy bez hodnoty v aktualnom vysledku.
+Dlhe zoznamy maju lokalne hladanie.
+
+Ukazkove kategorie maju zapnute filtre **S príplatkom**, **Príplatok bez DPH**
+a **Príplatok s DPH**; zapina ich aj ProductSeeder. Dovody priplatku sa
+ponukaju iba vtedy, ked ich pouziva produkt v danej kategorii. Sumy sa
+filtruju rozsahom od/do. Viditelnost mozno zmenit v **Kategorie a filtre**.
 
 Aktivne filtre sa daju zrusit jednotlivo alebo naraz. Stav je ulozeny v URL,
 funguje jeho zdielanie, strankovanie aj historia prehliadaca.
@@ -54,10 +82,30 @@ v sprave produktu. Mnozstvo musi byt nasobkom davky; davka sa vo verejnom
 katalogu nezobrazuje. Parameter **S príplatkom** ponuka pat dovodov a spolu
 s cenou bez DPH a s DPH sa v katalogu zobrazi cervenym. Existujucim
 ukazkovym produktom migracia doplni testovacie kody a mnozstva, ostatnym
-ponecha kod prazdny a minimum 1 ks. Partnerska cena sa zatial neurcuje.
+ponecha kod prazdny a minimum 1 ks. Cena produktu sa zadava bez DPH; katalog
+a detail zobrazuju aj cenu s docasnou sadzbou 23 % DPH, zaokruhlenu na centy.
+Partnerska cena sa zatial neurcuje a v katalogu sa zobrazuje ako nedostupna.
+Kosik pouziva ceny bez DPH.
+
+V sprave produktu pod cenou je samostatna sekcia **Príplatok k produktu**.
+Vyberte alebo napiste druh a zadajte pevnu sumu bez DPH v mene produktu.
+Po ulozeni produktu sa novy nazov ponukne aj pri dalsich produktoch. V zozname
+zostane aj po odstraneni priplatku z produktu. Pri vybere druhu sa predvyplni
+posledna ulozena suma bez DPH v rovnakej mene. Sumu mozno prepisat bez zmeny
+ostatnych produktov; samotne otvorenie produktu jeho ulozenu cenu neprepise.
+Napriklad dovozny priplatok 50 EUR sa pri 23 % DPH zobrazi ako 61,50 EUR s DPH.
+Obe sumy sa zobrazia cervenym textom nad kosikom, ale nemenia cenu ani sucet kosika.
+Na pocitaci oznam siaha od lavej hrany kosika po pravu hranu dostupnosti.
+Skracuje sa iba popis; cely nazov sa zobrazi po prejdeni mysou. Sumy zostavaju citatelne.
+Vyplneny priplatok ma v tomto ozname prednost pred starsimi parametrami kategorie.
+Na odstranenie samostatneho priplatku vyprazdnite obe polia a ulozte produkt.
 V zozname sa kod zobrazuje pod dvoma riadkami nazvu vpravo, pred sekciou
 nakupu. Samotny kod ma vyhradenych 10 rovnomerne sirokych pozicii; kody su
 v jednom riadku zarovnane zlava s malym odstupom od spodneho okraja riadka.
+Na pocitaci je spodna hrana ovladania kosika zarovnana so spodkom textu kodu.
+Oznacenia **Názov**, **Kód tovaru** a **Košíky** su v hlavicke zoznamu, ktora pri rolovani
+zostava pri rolovani hned pod poctom poloziek. Navigacia, vyhladavanie a kategorie
+sa posuvaju so strankou. Pri produktoch sa zobrazuje iba kod.
 Pole kodu je blizko praveho okraja pola nazvu. Ak sa kod na uzkej obrazovke
 nezmesti, jeho plne znenie je dostupne v popise.
 Obrazok zostava v strede polozky; nazov a oblubene zacinaju pri jeho hornom
@@ -69,6 +117,8 @@ V lokalnom a testovacom prostredi sa pri seedovani pridaju aj dva produkty
 oznacene ako ukazka na overenie viacriadkovych nazvov. Ich ceny su testovacie;
 opakovane seedovanie tychto dvoch produktov neprepise pripadne zmeny.
 Nazov produktu v zozname sa zalomi najneskor po 60 znakoch, podla moznosti
+vyuzije na pocitaci aj polovicu volneho miesta smerom ku kosiku. Ak je v tomto
+priestore priplatok, nazov zostane vo svojom stlpci. Text sa zalamuje
 medzi slovami; na uzsej obrazovke sa moze zalomit aj skor. Zobrazia sa
 najviac dva riadky; cely nazov zostava dostupny v popise odkazu. Pri zapnutom
 JavaScripte sa zalomenie prisposobi sirke nazvu, aj po zmene velkosti okna.
@@ -76,7 +126,11 @@ JavaScripte sa zalomenie prisposobi sirke nazvu, aj po zmene velkosti okna.
 Prihlaseni pouzivatelia si mozu ukladat oblubene produkty a vytvarat pomenovane
 kosiky. Tlacidlo **Do kosika** pridava do predvoleneho kosika; prejdenim mysou
 na sipku alebo kliknutim na nu mozno polozku pridat do ineho kosika bez zmeny
-predvoleneho; zoznam je oznaceny „Pridať do košíka:“.
+predvoleneho; zoznam je oznaceny „Pridať do košíka:“. Kosiky, ktore uz
+obsahuju dany produkt, maju zelene pozadie a fajku; oznacenie sa aktualizuje
+po uspesnej zmene mnozstva. Pole mnozstva ma pevnu sirku na pat cislic a medzeru medzi tisickami (napr. `12 345`),
+aby tlacidla pri zmene poctu zostali zarovnane. Podrzanim mysou na tlacidle plus alebo minus sa
+po kratkej pauze mnozstvo postupne meni; po pusteni sa opakovanie zastavi.
 V hlavicke mozno predvoleny kosik prepinat a otvorit spravu kosikov, kde ich
 mozno vytvorit, premenovat alebo po potvrdeni odstranit aj s polozkami.
 Po odstraneni posledneho kosika vznikne novy prazdny. Udaje su ulozene k uctu,
@@ -101,6 +155,8 @@ od katalogu; priestor zostava volny aj po ich zatvoreni pre buducu reklamu
 a produkty nemenia sirku. Na uzkej obrazovke sa filtre zobrazuju nad kategoriami. Neprekryvaju
 produkty ani tlacidla. Ponuka ma obmedzenu vysku a vlastne rolovanie;
 na mobile sa polia zoradia do jedneho stlpca. Klik mimo alebo Escape ponuku zavrie.
+Ciselne rozsahy a hladanie moznosti maju kompaktne polia nezavisle od vysky
+hlavneho vyhladavania.
 Escape vrati klavesnicove zameranie na kategoriu. Zaskrtnutie aj odskrtnutie sa
 prejavi okamzite bez potvrdenia a ponuka zostane otvorena. Vybrane hodnoty sa
 zobrazuju v jednom vodorovne posuvatelnom riadku pod kategoriami; prazdny sumar

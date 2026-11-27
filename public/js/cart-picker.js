@@ -1,6 +1,18 @@
 (() => {
     let cartQueue = Promise.resolve();
     const noticeTimers = new WeakMap();
+    const pendingQuantities = new WeakMap();
+    const quantityDigits = value => /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(value)
+        ? value.replace(/[ \u00a0\u202f]/g, '') : value;
+    let heldAdjustment;
+    let suppressAdjustmentClick;
+
+    const stopHeldAdjustment = () => {
+        if (!heldAdjustment) return;
+        clearTimeout(heldAdjustment.timer);
+        if (heldAdjustment.repeated) suppressAdjustmentClick = heldAdjustment.button;
+        heldAdjustment = null;
+    };
 
     const positionHeaderCart = () => {
         const header = document.querySelector('.cart-menu');
@@ -30,7 +42,7 @@
         }
     };
 
-    const syncPicker = (picker, updated) => {
+    const syncPicker = (picker, updated, submitted = null) => {
         const controls = [...picker.querySelectorAll('[data-cart-key]')];
         const updatedControls = new Map([...updated.querySelectorAll('[data-cart-key]')].map(control => [control.dataset.cartKey, control]));
         if (controls.length !== updatedControls.size || controls.some(control => !updatedControls.has(control.dataset.cartKey))) {
@@ -38,10 +50,17 @@
         }
         controls.forEach(control => {
             const fresh = updatedControls.get(control.dataset.cartKey);
-            const badge = control.querySelector('.shop-cart-quantity');
-            const freshBadge = fresh.querySelector('.shop-cart-quantity');
-            badge.textContent = freshBadge.textContent;
-            badge.setAttribute('aria-label', freshBadge.getAttribute('aria-label'));
+            const input = control.querySelector('.shop-cart-quantity');
+            const freshInput = fresh.querySelector('.shop-cart-quantity');
+            const pending = pendingQuantities.get(input);
+            const unchanged = !pending && quantityDigits(input.value) === input.dataset.savedQuantity;
+            const submittedValue = submitted?.cartKey === control.dataset.cartKey
+                && pending === submitted && quantityDigits(input.value) === submitted.digits;
+            if (unchanged || submittedValue) input.value = freshInput.value;
+            if (pending && pending === submitted) pendingQuantities.delete(input);
+            input.dataset.savedQuantity = freshInput.dataset.savedQuantity;
+            control.dataset.cartHasProduct = fresh.dataset.cartHasProduct;
+            input.setAttribute('aria-label', freshInput.getAttribute('aria-label'));
             control.querySelectorAll('.shop-cart-adjust').forEach(button => {
                 const freshButton = fresh.querySelector(`.shop-cart-adjust[value="${button.value}"]`);
                 button.disabled = freshButton.disabled;
@@ -92,11 +111,75 @@
         current.replaceWith(updated);
     };
 
+    const queueProductUpdate = (form, action, body, submitted = null, shouldRun = () => true) => {
+        const row = form.closest('.shop-product-row');
+        cartQueue = cartQueue.then(async () => {
+            if (!shouldRun()) return false;
+            try {
+                const response = await fetch(action, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json' },
+                    body,
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'Košík sa nepodarilo upraviť.'));
+                }
+                const parsed = new DOMParser().parseFromString(data.results, 'text/html');
+                const freshPicker = parsed.querySelector('[data-cart-picker]');
+                const header = new DOMParser().parseFromString(data.header, 'text/html').querySelector('.cart-menu');
+                if (!freshPicker || !header) throw new Error('Zmena bola uložená, ale údaje sa nepodarilo obnoviť. Obnovte stránku.');
+                const currentPicker = document.getElementById(`catalog-product-${data.product_id}`)?.querySelector('[data-cart-picker]');
+                syncHeader(header);
+                if (currentPicker) {
+                    syncPicker(currentPicker, freshPicker, submitted);
+                    showNotice(currentPicker, data.message);
+                }
+                return true;
+            } catch (error) {
+                if (submitted && pendingQuantities.get(submitted.input) === submitted) pendingQuantities.delete(submitted.input);
+                const message = error.message || 'Košík sa nepodarilo upraviť. Skúste to znova.';
+                const currentPicker = document.getElementById(row.id)?.querySelector('[data-cart-picker]');
+                if (currentPicker) {
+                    showNotice(currentPicker, message, true);
+                } else {
+                    const alert = document.createElement('div');
+                    alert.className = 'container mt-3 alert alert-danger';
+                    alert.setAttribute('role', 'alert');
+                    alert.textContent = message;
+                    document.querySelector('main').prepend(alert);
+                }
+                return false;
+            }
+        });
+        return cartQueue;
+    };
+
+    const repeatAdjustment = async hold => {
+        if (heldAdjustment !== hold) return;
+        if (!hold.button.isConnected || hold.button.disabled) {
+            stopHeldAdjustment();
+            return;
+        }
+        hold.repeated = true;
+        const body = new FormData(hold.form);
+        body.append(hold.button.name, hold.button.value);
+        const success = await queueProductUpdate(hold.form, hold.button.getAttribute('formaction'), body, null,
+            () => heldAdjustment === hold && hold.button.isConnected && !hold.button.disabled);
+        if (heldAdjustment !== hold) return;
+        if (!success || !hold.button.isConnected || hold.button.disabled) {
+            stopHeldAdjustment();
+            return;
+        }
+        hold.timer = setTimeout(() => repeatAdjustment(hold), 150);
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('[data-cart-notice]:not([hidden])').forEach(notice => {
             noticeTimers.set(notice, setTimeout(() => { notice.hidden = true; }, 2500));
         });
         window.addEventListener('resize', positionHeaderCart);
+        window.addEventListener('blur', stopHeldAdjustment);
     });
 
     document.addEventListener('shown.bs.dropdown', event => {
@@ -157,54 +240,67 @@
         if (!submitter) return;
         event.preventDefault();
 
-        const row = form.closest('.shop-product-row');
         const body = new FormData(form);
         if (submitter.name) body.append(submitter.name, submitter.value);
         const action = submitter.hasAttribute('formaction') ? submitter.getAttribute('formaction') : form.action;
 
-        cartQueue = cartQueue.then(async () => {
-            try {
-                const response = await fetch(action, {
-                    method: 'POST',
-                    headers: { Accept: 'application/json' },
-                    body,
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                    throw new Error(data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'Košík sa nepodarilo upraviť.'));
-                }
-                const parsed = new DOMParser().parseFromString(data.results, 'text/html');
-                const freshPicker = parsed.querySelector('[data-cart-picker]');
-                const header = new DOMParser().parseFromString(data.header, 'text/html').querySelector('.cart-menu');
-                if (!freshPicker || !header) throw new Error('Zmena bola uložená, ale údaje sa nepodarilo obnoviť. Obnovte stránku.');
-                const currentPicker = document.getElementById(`catalog-product-${data.product_id}`)?.querySelector('[data-cart-picker]');
-                syncHeader(header);
-                if (currentPicker) {
-                    syncPicker(currentPicker, freshPicker);
-                    showNotice(currentPicker, data.message);
-                }
-            } catch (error) {
-                const message = error.message || 'Košík sa nepodarilo upraviť. Skúste to znova.';
-                const currentPicker = document.getElementById(row.id)?.querySelector('[data-cart-picker]');
-                if (currentPicker) {
-                    showNotice(currentPicker, message, true);
-                } else {
-                    const alert = document.createElement('div');
-                    alert.className = 'container mt-3 alert alert-danger';
-                    alert.setAttribute('role', 'alert');
-                    alert.textContent = message;
-                    document.querySelector('main').prepend(alert);
-                }
-            }
-        });
+        queueProductUpdate(form, action, body);
+    });
+
+    document.addEventListener('focusin', event => {
+        if (event.target.matches('.shop-cart-quantity')) event.target.readOnly = false;
+    });
+
+    document.addEventListener('change', event => {
+        const input = event.target;
+        if (!input.matches('.shop-cart-quantity')) return;
+        const digits = quantityDigits(input.value);
+        if (digits === (pendingQuantities.get(input)?.digits ?? input.dataset.savedQuantity)) {
+            input.value = digits.replace(/\B(?=(\d{3})+$)/g, ' ');
+            return;
+        }
+        const form = input.closest('.shop-product-cart-form');
+        const body = new FormData(form);
+        body.append('change', 'set');
+        body.append('cart_quantity', digits);
+        const submitted = {
+            cartKey: input.closest('[data-cart-key]').dataset.cartKey,
+            digits,
+            input,
+        };
+        pendingQuantities.set(input, submitted);
+        queueProductUpdate(form, input.dataset.adjustUrl, body, submitted);
     });
 
     document.addEventListener('pointerdown', event => {
         if (event.pointerType !== 'mouse') return;
+        stopHeldAdjustment();
+        suppressAdjustmentClick = null;
+        const button = event.target.closest('.shop-cart-adjust');
+        if (event.button === 0 && button && !button.disabled) {
+            const form = button.closest('.shop-product-cart-form');
+            if (form) {
+                heldAdjustment = { button, form, pointerId: event.pointerId, repeated: false };
+                const hold = heldAdjustment;
+                hold.timer = setTimeout(() => repeatAdjustment(hold), 400);
+            }
+        }
         const header = event.target.closest('.cart-menu');
         if (header) header.dataset.mouseInteraction = 'true';
         const details = event.target.closest('[data-cart-choices]');
         if (details) details.dataset.mouseInteraction = 'true';
+    });
+
+    document.addEventListener('pointerup', event => {
+        if (heldAdjustment?.pointerId === event.pointerId) stopHeldAdjustment();
+    });
+
+    document.addEventListener('pointercancel', event => {
+        if (heldAdjustment?.pointerId === event.pointerId) stopHeldAdjustment();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopHeldAdjustment();
     });
 
     document.addEventListener('pointerover', event => {
@@ -222,6 +318,9 @@
 
     document.addEventListener('pointerout', event => {
         if (event.pointerType !== 'mouse') return;
+        if (heldAdjustment && event.target === heldAdjustment.button && !heldAdjustment.button.contains(event.relatedTarget)) {
+            stopHeldAdjustment();
+        }
         const header = event.target.closest('.cart-menu');
         if (header && !header.contains(event.relatedTarget) && header.dataset.mouseInteraction) {
             const toggle = header.querySelector('.cart-menu-toggle');
@@ -238,6 +337,10 @@
     });
 
     document.addEventListener('click', event => {
+        if (suppressAdjustmentClick && event.detail !== 0 && event.target.closest('.shop-cart-adjust') === suppressAdjustmentClick) {
+            event.preventDefault();
+            suppressAdjustmentClick = null;
+        }
         const picker = event.target.closest('[data-cart-picker]');
         document.querySelectorAll('[data-cart-choices][open]').forEach(details => {
             if (!picker || !picker.contains(details)) {
@@ -256,6 +359,11 @@
     });
 
     document.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && event.target.matches('.shop-cart-quantity')) {
+            event.preventDefault();
+            event.target.blur();
+            return;
+        }
         if (event.key !== 'Escape') return;
         const details = event.target.closest('[data-cart-choices]');
         if (!details?.open) return;

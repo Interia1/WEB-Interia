@@ -21,7 +21,7 @@
             <a class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center" data-product-back href="{{ $backUrl }}"><i class="bi bi-arrow-90deg-left shop-product-back-icon" aria-hidden="true"></i>{{ $hasResults ? 'spat na vysledky' : 'Späť do kategórie' }}</a>
             <nav aria-label="Navigácia produktu" class="small shop-product-breadcrumb">
                 <ol class="breadcrumb mb-0 text-break">
-                    <li class="breadcrumb-item"><a href="{{ route('eshop.catalog.index', [], false) }}">E-shop</a></li>
+                    <li class="breadcrumb-item"><a class="shop-catalog-home" href="{{ route('eshop.catalog.index', [], false) }}">E-shop</a></li>
                     <li class="breadcrumb-item"><a href="{{ route('eshop.catalog.index', ['category' => $product->category]) }}">{{ $product->category_label }}</a></li>
                     <li class="breadcrumb-item active" aria-current="page">{{ $product->name }}</li>
                 </ol>
@@ -52,9 +52,13 @@
                             <dt class="col-5 text-secondary">Dostupnosť</dt>
                             <dd class="col-7">{{ $product->availability }}</dd>
 
-                            <dt class="col-5 text-secondary">Cena</dt>
+                            <dt class="col-5 text-secondary">Cena bez DPH</dt>
                             <dd class="col-7 fw-semibold">{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $product->currency }}</dd>
-                            <dt class="col-5 text-secondary">Partnerská cena</dt>
+                            <dt class="col-5 text-secondary">Cena s DPH</dt>
+                            <dd class="col-7 fw-semibold">{{ number_format($product->priceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</dd>
+                            <dt class="col-5 text-secondary">Partnerská cena bez DPH</dt>
+                            <dd class="col-7">Nedostupná</dd>
+                            <dt class="col-5 text-secondary">Partnerská cena s DPH</dt>
                             <dd class="col-7">Nedostupná</dd>
                             @foreach ($product->parameterValues()->with('parameter')->get()->sortBy('parameter.position') as $value)
                                 <dt class="col-5 text-secondary">{{ $value->parameter->name }}</dt>

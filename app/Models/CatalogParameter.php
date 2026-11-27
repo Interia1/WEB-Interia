@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CatalogParameter extends Model
 {
-    protected $fillable = ['name', 'type', 'unit', 'options', 'required', 'filterable', 'position'];
+    protected $fillable = ['name', 'type', 'unit', 'options', 'required', 'filterable', 'range_filterable', 'position'];
 
     protected function casts(): array
     {
-        return ['options' => 'array', 'required' => 'boolean', 'filterable' => 'boolean'];
+        return ['options' => 'array', 'required' => 'boolean', 'filterable' => 'boolean', 'range_filterable' => 'boolean'];
     }
 
     public function category(): BelongsTo

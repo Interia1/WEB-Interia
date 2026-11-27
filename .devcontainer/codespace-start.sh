@@ -35,6 +35,46 @@ if ! command -v php >/dev/null 2>&1; then
   exit 1
 fi
 
+# --- Vyhladavanie produktov -------------------------------------------
+start_search() {
+  local mode binary i ready
+  mode="$(php scripts/codespaces-meilisearch.php mode)" || {
+    log "CHYBA: Nepodarilo sa zistit nastavenie vyhladavania."
+    return 1
+  }
+  [[ "$mode" == "local" ]] || return 0
+  (
+    flock -x 9 || exit 1
+    if curl -fsS -o /dev/null http://127.0.0.1:7700/health; then
+      exit 0
+    fi
+    binary="$(command -v meilisearch)" || {
+      log "CHYBA: Meilisearch nie je nainstalovany. Ukladanie produktov nebude fungovat."
+      exit 1
+    }
+    log "Spustam lokalny Meilisearch."
+    nohup php scripts/codespaces-meilisearch.php serve "$binary" > /tmp/web-interia-meilisearch.log 2>&1 &
+    ready=0
+    for i in $(seq 1 30); do
+      if curl -fsS -o /dev/null http://127.0.0.1:7700/health 2>/dev/null; then
+        ready=1
+        break
+      fi
+      sleep 1
+    done
+    if [[ "$ready" != "1" ]]; then
+      log "CHYBA: Meilisearch neodpoveda; podrobnosti su v /tmp/web-interia-meilisearch.log."
+      exit 1
+    fi
+    php artisan scout:sync-index-settings && php artisan scout:import 'App\Models\Product' || {
+      log "CHYBA: Nepodarilo sa obnovit index produktov."
+      exit 1
+    }
+  ) 9>/tmp/web-interia-meilisearch-start.lock
+}
+
+start_search || log "CHYBA: Vyhladavanie treba opravit pred ukladanim produktov."
+
 # --- 2) Laravel server ------------------------------------------------
 # Ukonci pripadny nespravny server na nasom porte (napr. python http.server).
 pkill -f "python3 -m http.server ${PORT}" >/dev/null 2>&1 || true

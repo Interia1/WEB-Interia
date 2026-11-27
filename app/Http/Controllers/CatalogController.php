@@ -34,6 +34,12 @@ class CatalogController extends Controller
         foreach ($parameters as $parameter) {
             $key = 'filters.'.$parameter->id;
             if ($parameter->type === 'number') {
+                if (! $parameter->range_filterable) {
+                    if (isset($filters[$parameter->id])) {
+                        throw ValidationException::withMessages(['filters' => 'Rozsah pre tento filter nie je povolený.']);
+                    }
+                    continue;
+                }
                 $rules[$key] = ['sometimes', 'array:min,max'];
                 $rules[$key.'.min'] = ['nullable', 'numeric', 'between:-99999999.9999,99999999.9999'];
                 $rules[$key.'.max'] = ['nullable', 'numeric', 'between:-99999999.9999,99999999.9999'];
@@ -50,7 +56,7 @@ class CatalogController extends Controller
 
         $query = Product::query()
             ->with(['parameterValues.parameter'])
-            ->select(['id', 'slug', 'sku', 'minimum_order_quantity', 'sales_unit', 'order_increment', 'name', 'category', 'category_label', 'availability', 'price', 'currency', 'image_path']);
+            ->select(['id', 'slug', 'sku', 'minimum_order_quantity', 'sales_unit', 'order_increment', 'name', 'category', 'category_label', 'availability', 'price', 'surcharge_name', 'surcharge_net', 'currency', 'image_path']);
         if ($category !== '') {
             $query->where('category', $category);
         }

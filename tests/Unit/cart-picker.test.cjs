@@ -65,12 +65,14 @@ test('cart options reserve space for bold text before hover', () => {
     assert.match(styles, /\.shop-cart-option-width\s*\{\s*visibility:\s*hidden;\s*font-weight:\s*700;/);
 });
 
-test('quantity badges expand for large counts and controls can wrap', () => {
-    assert.match(styles, /\.shop-cart-quantity\s*\{[^}]*min-width:\s*1\.25rem;[^}]*min-height:\s*1\.25rem;[^}]*font-variant-numeric:\s*tabular-nums;/);
-    assert.match(styles, /\.shop-cart-quantity\s*\{[^}]*font-size:\s*0\.75rem;/);
+test('editable quantities reserve five digits and use vertical borders', () => {
+    assert.match(styles, /\.shop-cart-quantity\s*\{[^}]*width:\s*6ch;[^}]*min-height:\s*1\.25rem;[^}]*font-variant-numeric:\s*tabular-nums;/);
+    assert.match(styles, /\.shop-cart-quantity\s*\{[^}]*font-size:\s*1\.125rem;/);
+    assert.match(styles, /\.shop-cart-quantity\s*\{[^}]*border:\s*0;[^}]*border-inline:\s*1px solid #c8d7e8;/);
     assert.doesNotMatch(styles, /\.shop-cart-primary-actions \.shop-cart-quantity\s*\{/);
     assert.match(styles, /\.shop-cart-primary-group\s*\{\s*flex:\s*0 1 auto;\s*width:\s*max-content;\s*min-width:\s*0;\s*max-width:\s*100%;\s*font-size:\s*0\.75rem;/);
-    assert.match(styles, /\.shop-cart-primary\s*\{[^}]*flex:\s*0 1 calc\(15ch - 1rem\);[^}]*width:\s*calc\(15ch - 1rem\);/);
+    assert.match(styles, /\.shop-cart-primary-actions\s*\{[^}]*flex-wrap:\s*nowrap;/);
+    assert.match(styles, /\.shop-cart-primary\s*\{[^}]*flex:\s*1 0 auto;[^}]*width:\s*max-content;/);
     assert.doesNotMatch(styles, /\.shop-cart-primary-actions \.shop-cart-quantity-controls\s*\{/);
     assert.match(styles, /\.shop-cart-primary-actions\s*\{[^}]*display:\s*flex;[^}]*width:\s*100%;[^}]*max-width:\s*100%;/);
     assert.match(styles, /\.shop-cart-primary-name\s*\{[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/);
@@ -83,9 +85,10 @@ test('quantity badges expand for large counts and controls can wrap', () => {
     assert.match(styles, /\.shop-product-cart-form\s*\{\s*flex-wrap:\s*wrap;/);
 });
 
-test('enabled quantity signs are highlighted on hover and keyboard focus', () => {
-    assert.match(styles, /\.shop-cart-adjust\s*\{\s*align-self:\s*stretch;\s*flex:\s*0 0 1\.4rem;\s*font-size:\s*1rem;/);
-    assert.match(styles, /\.shop-cart-adjust:not\(:disabled\):hover,\s*\.shop-cart-adjust:focus-visible\s*\{[^}]*background:\s*#dceaff;[^}]*color:\s*#0646a4;/);
+test('quantity signs are highlighted on hover even when disabled', () => {
+    assert.match(styles, /\.shop-cart-adjust\s*\{\s*align-self:\s*stretch;\s*flex:\s*0 0 1\.4rem;\s*font-size:\s*1\.25rem;/);
+    assert.match(styles, /\.shop-cart-adjust:hover,\s*\.shop-cart-adjust:focus-visible\s*\{[^}]*background:\s*#dceaff;[^}]*color:\s*#0646a4;/);
+    assert.match(styles, /\.shop-cart-adjust:disabled:hover\s*\{\s*opacity:\s*1;\s*color:\s*#8190a0;/);
     assert.match(styles, /\.shop-cart-adjust:focus-visible\s*\{\s*outline:\s*2px solid #245b91;/);
 });
 
@@ -184,7 +187,8 @@ test('clicking outside closes an open picker', () => {
 function setupCartRequests() {
     const handlers = {};
     const pending = [];
-    const timers = [];
+    const timers = new Map();
+    let timerId = 0;
     const makeHeader = updated => {
         const toggle = {
             innerHTML: String(updated),
@@ -222,15 +226,18 @@ function setupCartRequests() {
     });
     const makeControl = (key, quantity) => {
         const badge = {
-            textContent: String(quantity),
+            value: String(quantity),
+            dataset: { savedQuantity: String(quantity), adjustUrl: key === 'default' ? '/adjust' : `/adjust?cart_id=${key}` },
             attributes: { 'aria-label': `${quantity} ks` },
             setAttribute(name, value) { this.attributes[name] = value; },
             getAttribute(name) { return this.attributes[name]; },
+            matches(selector) { return selector === '.shop-cart-quantity'; },
+            closest(selector) { return selector === '[data-cart-key]' ? { dataset: { cartKey: key } } : form; },
         };
         const minus = makeButton('decrease', quantity === 0);
         const plus = makeButton('increase', quantity === 100000);
         return {
-            dataset: { cartKey: key },
+            dataset: { cartKey: key, cartHasProduct: String(quantity > 0) },
             badge,
             minus,
             plus,
@@ -278,6 +285,19 @@ function setupCartRequests() {
         hasAttribute(name) { return name === 'formaction'; },
         getAttribute() { return '/adjust?cart_id=7'; },
     };
+    const adjustment = {
+        name: 'change',
+        value: 'increase',
+        disabled: false,
+        isConnected: true,
+        getAttribute() { return '/adjust?cart_id=7'; },
+        closest(selector) {
+            if (selector === '.shop-cart-adjust') return this;
+            if (selector === '.shop-product-cart-form') return form;
+            return null;
+        },
+        contains(target) { return target === this; },
+    };
     const document = {
         addEventListener(name, callback) { handlers[name] = callback; },
         getElementById(id) { return id === row.id ? row : null; },
@@ -307,16 +327,102 @@ function setupCartRequests() {
         FormData: FakeFormData,
         DOMParser: FakeParser,
         fetch(url, options) { return new Promise(resolve => pending.push({ url, options, resolve })); },
-        setTimeout(callback) { timers.push(callback); return timers.length; },
-        clearTimeout() {},
+        setTimeout(callback, delay) { const id = ++timerId; timers.set(id, { callback, delay }); return id; },
+        clearTimeout(id) { timers.delete(id); },
     });
     const submit = () => {
         let prevented = false;
         handlers.submit({ target: form, submitter, preventDefault() { prevented = true; } });
         assert.equal(prevented, true);
     };
-    return { handlers, pending, picker, notice, header, headerError, makeHeader, makePicker, submit };
+    const fireTimer = delay => {
+        const timer = [...timers.entries()].find(([, item]) => item.delay === delay);
+        assert.ok(timer, `missing ${delay}ms timer`);
+        timers.delete(timer[0]);
+        timer[1].callback();
+    };
+    return { handlers, pending, picker, notice, header, headerError, makeHeader, makePicker, submit, adjustment, timers, fireTimer };
 }
+
+test('holding an adjustment repeats only after each response and stops on release', async () => {
+    const app = setupCartRequests();
+    const pointer = { pointerType: 'mouse', button: 0, pointerId: 1, target: app.adjustment };
+    app.handlers.pointerdown(pointer);
+    app.fireTimer(400);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.pending.length, 1);
+    assert.equal(app.pending[0].url, '/adjust?cart_id=7');
+    assert.deepEqual(app.pending[0].options.body.values, [['change', 'increase']]);
+    assert.equal([...app.timers.values()].some(timer => timer.delay === 150), false);
+    app.pending[0].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 1 }), header: app.makeHeader(1), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    app.fireTimer(150);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.pending.length, 2);
+    app.handlers.pointerup(pointer);
+    let prevented = false;
+    app.handlers.click({ target: app.adjustment, detail: 1, preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    app.pending[1].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 2 }), header: app.makeHeader(2), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal([...app.timers.values()].some(timer => timer.delay === 150), false);
+    assert.equal(app.pending.length, 2);
+});
+
+test('short click stays normal and holding stops on pointer exit or error', async () => {
+    const app = setupCartRequests();
+    const pointer = { pointerType: 'mouse', button: 0, pointerId: 1, target: app.adjustment, relatedTarget: null };
+    app.handlers.pointerdown(pointer);
+    app.handlers.pointerup(pointer);
+    let prevented = false;
+    app.handlers.click({ target: app.adjustment, detail: 1, preventDefault() { prevented = true; } });
+    assert.equal(prevented, false);
+    assert.equal(app.pending.length, 0);
+    assert.equal(app.timers.size, 0);
+
+    app.handlers.pointerdown(pointer);
+    app.handlers.pointerout(pointer);
+    assert.equal(app.timers.size, 0);
+    app.handlers.pointerdown(pointer);
+    app.fireTimer(400);
+    await new Promise(resolve => setImmediate(resolve));
+    app.pending[0].resolve({ ok: false, json: async () => ({ errors: { quantity: ['Limit'] } }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.notice.textContent, 'Limit');
+    assert.equal([...app.timers.values()].some(timer => timer.delay === 150), false);
+});
+
+test('holding minus stops at the limit and queued repeats are cancelled on release', async () => {
+    const app = setupCartRequests();
+    app.adjustment.value = 'decrease';
+    const pointer = { pointerType: 'mouse', button: 0, pointerId: 1, target: app.adjustment };
+    app.handlers.pointerdown(pointer);
+    app.fireTimer(400);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.pending[0].options.body.values, [['change', 'decrease']]);
+    app.adjustment.disabled = true;
+    app.pending[0].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 0 }), header: app.makeHeader(1), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal([...app.timers.values()].some(timer => timer.delay === 150), false);
+
+    app.adjustment.disabled = false;
+    app.submit();
+    await new Promise(resolve => setImmediate(resolve));
+    app.handlers.pointerdown(pointer);
+    app.fireTimer(400);
+    app.handlers.pointerup(pointer);
+    app.pending[1].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 1 }), header: app.makeHeader(2), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.pending.length, 2);
+});
 
 test('cart updates are queued and update counts without replacing the open picker', async () => {
     const app = setupCartRequests();
@@ -332,7 +438,8 @@ test('cart updates are queued and update counts without replacing the open picke
     }) });
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(app.pending.length, 2);
-    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.textContent, '3');
+    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '3');
+    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').dataset.cartHasProduct, 'true');
     assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').minus.disabled, false);
     assert.equal(app.notice.textContent, 'Upravené');
     assert.equal(app.notice.hidden, false);
@@ -341,8 +448,29 @@ test('cart updates are queued and update counts without replacing the open picke
         product_id: 1, results: app.makePicker({ default: 0, 7: 4 }), header: app.makeHeader(2), message: 'Upravené',
     }) });
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.textContent, '4');
+    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '4');
     assert.equal(app.header.toggle.innerHTML, '2');
+});
+
+test('cart highlight follows confirmed quantity including removal', async () => {
+    const app = setupCartRequests();
+    const control = app.picker.controls.find(item => item.dataset.cartKey === '7');
+    app.submit();
+    await new Promise(resolve => setImmediate(resolve));
+    app.pending[0].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 1 }), header: app.makeHeader(1), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(control.dataset.cartHasProduct, 'true');
+
+    control.badge.value = '0';
+    app.handlers.change({ target: control.badge });
+    await new Promise(resolve => setImmediate(resolve));
+    app.pending[1].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 0 }), header: app.makeHeader(2), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(control.dataset.cartHasProduct, 'false');
 });
 
 test('cart validation errors are displayed next to the affected product', async () => {
@@ -355,7 +483,63 @@ test('cart validation errors are displayed next to the affected product', async 
     assert.equal(app.notice.hidden, false);
     assert.equal(app.notice['is-error'], true);
     assert.equal(app.notice.role, 'alert');
-    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.textContent, '0');
+    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '0');
+});
+
+test('typed quantities target the selected cart and preserve later edits during queued updates', async () => {
+    const app = setupCartRequests();
+    const input = app.picker.controls.find(control => control.dataset.cartKey === '7').badge;
+    app.handlers.focusin({ target: input });
+    assert.equal(input.readOnly, false);
+    input.value = '12';
+    app.handlers.change({ target: input });
+    input.value = '0';
+    app.handlers.change({ target: input });
+    input.value = '12';
+    app.handlers.change({ target: input });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.pending[0].url, '/adjust?cart_id=7');
+    assert.deepEqual(app.pending[0].options.body.values, [['change', 'set'], ['cart_quantity', '12']]);
+    app.pending[0].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 12 }), header: app.makeHeader(1), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(input.value, '12');
+    assert.deepEqual(app.pending[1].options.body.values, [['change', 'set'], ['cart_quantity', '0']]);
+    app.pending[1].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 0 }), header: app.makeHeader(2), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(input.value, '12');
+    assert.deepEqual(app.pending[2].options.body.values, [['change', 'set'], ['cart_quantity', '12']]);
+    app.pending[2].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 12 }), header: app.makeHeader(3), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(input.value, '12');
+    assert.equal(input.dataset.savedQuantity, '12');
+});
+
+test('grouped quantities submit digits without the thousands separator', async () => {
+    const app = setupCartRequests();
+    const input = app.picker.controls[0].badge;
+    input.value = '12 345';
+    app.handlers.change({ target: input });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.pending[0].options.body.values, [['change', 'set'], ['cart_quantity', '12345']]);
+});
+
+test('invalid typed quantities keep the entry and display the validation error', async () => {
+    const app = setupCartRequests();
+    const input = app.picker.controls[0].badge;
+    input.value = '7';
+    app.handlers.change({ target: input });
+    await new Promise(resolve => setImmediate(resolve));
+    app.pending[0].resolve({ ok: false, json: async () => ({ errors: { cart_quantity: ['Nesprávna dávka.'] } }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(input.value, '7');
+    assert.equal(input.dataset.savedQuantity, '0');
+    assert.equal(app.notice.textContent, 'Nesprávna dávka.');
 });
 
 test('removing a header item refreshes its product controls without replacing the header', async () => {
@@ -372,7 +556,7 @@ test('removing a header item refreshes its product controls without replacing th
     }) });
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(app.header.toggle.innerHTML, '1');
-    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.textContent, '3');
+    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '3');
 });
 
 test('header update errors are shown in the menu', async () => {

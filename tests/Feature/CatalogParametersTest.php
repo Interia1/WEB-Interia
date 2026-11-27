@@ -95,6 +95,36 @@ class CatalogParametersTest extends TestCase
         $this->assertCount(5, $category->parameters()->where('name', 'S príplatkom')->firstOrFail()->options);
     }
 
+    public function test_seeded_surcharge_filters_are_visible_and_filter_products(): void
+    {
+        $this->seed(\Database\Seeders\ProductSeeder::class);
+
+        foreach (CatalogCategory::all() as $category) {
+            $html = $this->getJson(route('eshop.catalog.index', ['category' => $category->slug]))
+                ->assertOk()->json('filters');
+            $this->assertSame(3, substr_count($html, '<fieldset class="shop-facet"'));
+            foreach (['S príplatkom', 'Príplatok bez DPH', 'Príplatok s DPH'] as $name) {
+                $this->assertStringContainsString($name, $html);
+            }
+        }
+
+        $category = CatalogCategory::where('slug', 'hlinikove-systemy')->firstOrFail();
+        $parameters = $category->parameters()->get()->keyBy('name');
+        $filters = [
+            $parameters['S príplatkom']->id => ['Atypický rozmer'],
+            $parameters['Príplatok bez DPH']->id => ['min' => 20, 'max' => 20],
+            $parameters['Príplatok s DPH']->id => ['min' => 24, 'max' => 24],
+        ];
+        $response = $this->getJson(route('eshop.catalog.index', ['category' => $category->slug, 'filters' => $filters]))
+            ->assertOk()->assertJsonPath('total', 1);
+        $this->assertStringContainsString('ALU Frame Pro 220', $response->json('results'));
+        $this->assertStringContainsString('Expresná výroba', $response->json('filters'));
+
+        $filters[$parameters['Príplatok bez DPH']->id] = ['min' => 21];
+        $this->getJson(route('eshop.catalog.index', ['category' => $category->slug, 'filters' => $filters]))
+            ->assertOk()->assertJsonPath('total', 0);
+    }
+
     public function test_used_options_cannot_be_removed_and_hidden_filters_are_rejected(): void
     {
         $category = CatalogCategory::create(['slug' => 'hinges', 'name' => 'Hinges']);
@@ -160,9 +190,100 @@ class CatalogParametersTest extends TestCase
             ->assertOk()->assertJsonStructure(['results', 'filters', 'active', 'total'])->assertJsonPath('total', 1);
         $this->assertStringContainsString('shop-product-row', $response->json('results'));
         $this->assertStringContainsString('Blum', $response->json('filters'));
-        $this->assertStringNotContainsString('Unused', $response->json('filters'));
+        $this->assertStringContainsString('Unused', $response->json('filters'));
         $this->assertStringContainsString('Brand: Blum', $response->json('active'));
         $this->assertStringNotContainsString('<html', $response->json('results'));
+    }
+
+    public function test_number_range_can_be_hidden_in_administration(): void
+    {
+        $category = CatalogCategory::create(['slug' => 'hinges', 'name' => 'Hinges']);
+        $angle = $category->parameters()->create([
+            'name' => 'Angle',
+            'type' => 'number',
+            'filterable' => true,
+            'range_filterable' => false,
+        ]);
+        $product = Product::factory()->create(['category' => 'hinges']);
+        app(ProductParameters::class)->replace($product, app(ProductParameters::class)->validate('hinges', [$angle->id => 110]));
+
+        $html = $this->getJson(route('eshop.catalog.index', ['category' => 'hinges']))->assertOk()->json('filters');
+        $this->assertStringNotContainsString('name="filters['.$angle->id.'][min]"', $html);
+        $this->assertStringNotContainsString('name="filters['.$angle->id.'][max]"', $html);
+        $this->getJson(route('eshop.catalog.index', [
+            'category' => 'hinges',
+            'filters' => [$angle->id => ['min' => 100]],
+        ]))->assertUnprocessable();
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Administrator]));
+        $this->put(route('internal.catalog.parameters.update', $angle), [
+            'name' => 'Angle',
+            'type' => 'number',
+            'position' => 0,
+            'range_filterable' => '1',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue($angle->fresh()->range_filterable);
+    }
+
+    public function test_administration_warns_when_visible_number_filter_has_no_range(): void
+    {
+        $category = CatalogCategory::create(['slug' => 'hinges', 'name' => 'Hinges']);
+        $hiddenRange = $category->parameters()->create(['name' => 'Bez rozsahu', 'type' => 'number', 'filterable' => true, 'range_filterable' => false]);
+        $enabledRange = $category->parameters()->create(['name' => 'S rozsahom', 'type' => 'number', 'filterable' => true, 'range_filterable' => true]);
+        $hiddenFilter = $category->parameters()->create(['name' => 'Skrytý', 'type' => 'number', 'filterable' => false, 'range_filterable' => false]);
+        $this->actingAs(User::factory()->create(['role' => UserRole::Administrator]));
+        $response = $this->get(route('internal.catalog.index'))->assertOk();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        foreach ([$hiddenRange->id => false, $enabledRange->id => true, $hiddenFilter->id => true] as $id => $hidden) {
+            $warnings = $xpath->query('//form[input[@name="_editor" and @value="parameter-'.$id.'"]]//*[@data-filter-warning="number"]');
+            $this->assertCount(1, $warnings);
+            $this->assertSame($hidden, $warnings->item(0)->hasAttribute('hidden'));
+        }
+
+        $this->put(route('internal.catalog.parameters.update', $enabledRange), [
+            '_editor' => 'parameter-'.$enabledRange->id, '_category' => $category->id,
+            'name' => '', 'type' => 'number', 'filterable' => 1, 'position' => 0,
+        ])->assertSessionHasErrors('name');
+        $response = $this->get(route('internal.catalog.index'))->assertOk();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $this->assertFalse($xpath->query('//form[input[@name="_editor" and @value="parameter-'.$enabledRange->id.'"]]//*[@data-filter-warning="number"]')->item(0)->hasAttribute('hidden'));
+    }
+
+    public function test_filters_can_be_created_and_updated_without_navigation(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::Administrator]));
+        $category = CatalogCategory::create(['slug' => 'hinges', 'name' => 'Hinges']);
+        $fields = ['name' => 'Farba', 'type' => 'select', 'options_text' => 'Biela', 'position' => 1];
+        $created = $this->postJson(route('internal.catalog.parameters.store', $category), $fields)->assertCreated();
+        $parameter = $category->parameters()->sole();
+        $this->assertStringContainsString('value="parameter-'.$parameter->id.'"', $created->json('editor'));
+        $url = route('internal.catalog.parameters.update', $parameter);
+        $this->putJson($url, ['name' => 'Odtieň'] + $fields)->assertOk()->assertJsonPath('name', 'Odtieň');
+        $this->putJson($url, ['options_text' => ''] + $fields)->assertUnprocessable()->assertJsonValidationErrors('options_text');
+        $this->assertSame('Odtieň', $parameter->fresh()->name);
+    }
+
+    public function test_filter_editor_has_field_help_and_required_setting_beside_name(): void
+    {
+        $category = CatalogCategory::create(['slug' => 'hinges', 'name' => 'Hinges']);
+        $parameter = $category->parameters()->create(['name' => 'Farba', 'type' => 'select', 'options' => ['Biela'], 'required' => true]);
+        $response = $this->actingAs(User::factory()->create(['role' => UserRole::Administrator]))
+            ->get(route('internal.catalog.index'))->assertOk()
+            ->assertSeeText('Kategória: Hinges')
+            ->assertSeeText('Filter: Farba')
+            ->assertSee('Nápoveda: Povinný údaj')
+            ->assertSee('musí správca vyplniť hodnotu parametra');
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $base = '//form[input[@name="_editor" and @value="parameter-'.$parameter->id.'"]]';
+        $this->assertCount(1, $xpath->query($base.'//div[contains(@class,"admin-parameter-name-heading")][.//label[@for="parameter-'.$parameter->id.'-name"] and .//input[@name="required" and @checked]]'));
+        $this->assertCount(8, $xpath->query($base.'//button[@data-field-help-toggle]'));
+        $this->assertSame(1, substr_count($response->getContent(), '/js/internal-field-help.js'));
     }
 
     public function test_catalog_combines_choices_ranges_and_boolean_filters(): void

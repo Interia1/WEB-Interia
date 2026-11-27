@@ -34,7 +34,9 @@ class ProductParameters
             $labels[$key] = $parameter->name;
         }
 
-        $validated = Validator::make(['parameters' => $input], $rules, [], $labels)->validate();
+        $validated = Validator::make(['parameters' => $input], $rules, [
+            'parameters.*.required' => 'Parameter :attribute je povinný.',
+        ], $labels)->validate();
         $values = [];
         foreach ($parameters as $parameter) {
             $value = $validated['parameters'][$parameter->id] ?? null;

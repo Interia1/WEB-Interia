@@ -7,21 +7,22 @@
         ]))
         : 'Vybrané: '.count($selection);
 @endphp
+@if (!($parameter->type === 'number' && ! $parameter->range_filterable))
 <fieldset class="shop-facet" data-facet>
     <legend>{{ $parameter->name }}{{ $parameter->unit ? ' ('.$parameter->unit.')' : '' }}</legend>
     <span class="shop-facet-selection" data-facet-selection>{{ $selectionLabel ?: 'Ľubovoľný rozsah' }}</span>
     @if ($parameter->type === 'number')
+        @if ($parameter->range_filterable)
         <div class="shop-range">
             <input class="form-control form-control-sm" type="number" step="any" name="filters[{{ $parameter->id }}][min]" value="{{ $activeFilters[$parameter->id]['min'] ?? '' }}" placeholder="Od" aria-label="{{ $parameter->name }} od">
             <span aria-hidden="true">–</span>
             <input class="form-control form-control-sm" type="number" step="any" name="filters[{{ $parameter->id }}][max]" value="{{ $activeFilters[$parameter->id]['max'] ?? '' }}" placeholder="Do" aria-label="{{ $parameter->name }} do">
         </div>
+        @endif
     @else
         @php
-            $available = ($availableValues[$parameter->id] ?? collect())->pluck('value')->all();
             $choices = $parameter->type === 'boolean' ? ['1', '0'] : ($parameter->options ?? []);
             $selected = $activeFilters[$parameter->id] ?? [];
-            $choices = array_filter($choices, fn ($choice) => in_array((string) $choice, $available, true) || in_array((string) $choice, $selected, true));
         @endphp
         @if (count($choices) > 6)
             <input type="search" class="form-control form-control-sm mb-1" data-facet-search placeholder="Hľadať možnosť" aria-label="Hľadať: {{ $parameter->name }}">
@@ -38,3 +39,4 @@
         </div>
     @endif
 </fieldset>
+@endif

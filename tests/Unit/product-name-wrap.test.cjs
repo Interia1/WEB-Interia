@@ -55,22 +55,37 @@ test('catalog names rewrap after resizing and AJAX replacement', () => {
                 });
             },
         };
-        return {
+        const picker = { getBoundingClientRect: () => ({ left: 93 }) };
+        const row = { querySelector: selector => ({
+            '.shop-product-name': heading, '.shop-cart-picker': picker,
+            '.shop-product-surcharge': heading.surcharge, '.shop-product-availability': heading.availability,
+        })[selector] };
+        const heading = {
             width: 53,
+            extra: 0,
             link,
-            getBoundingClientRect() { return { width: this.width }; },
+            closest: () => row,
+            parentElement: { getBoundingClientRect: () => ({ right: heading.width }) },
+            style: { setProperty(key, value) { heading.extra = parseFloat(value); } },
+            getBoundingClientRect() { return { width: this.width + this.extra }; },
             querySelector() { return link; },
         };
+        return heading;
     };
     const name = 'Ukážka: hliníkový konštrukčný profil pre moderné interiérové systémy so zvýšenou pevnosťou';
     const first = makeHeading(name);
     let headings = [first];
+    let navHeight = 60;
+    const nav = { getBoundingClientRect: () => ({ height: navHeight }) };
+    const observed = new Map();
+    const headerSizes = {};
     const catalog = {
+        style: { setProperty(key, value) { headerSizes[key] = value; } },
         querySelectorAll() { return headings; },
-        querySelector() { return results; },
+        querySelector(selector) { return selector === '[data-catalog-results]' ? results : null; },
     };
     const document = {
-        querySelector() { return catalog; },
+        querySelector(selector) { return selector === '.shop-catalog' ? catalog : nav; },
         createElement(tag) {
             if (tag === 'canvas') return { getContext: () => ({ measureText: text => ({ width: Array.from(text).length }) }) };
             return { type: tag, setAttribute() {} };
@@ -80,10 +95,10 @@ test('catalog names rewrap after resizing and AJAX replacement', () => {
     };
     vm.runInNewContext(source, {
         document,
-        window: { getComputedStyle: () => ({ fontStyle: 'normal', fontWeight: '700', fontSize: '15px', fontFamily: 'Arial' }) },
+        window: { matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ fontStyle: 'normal', fontWeight: '700', fontSize: '15px', fontFamily: 'Arial' }) },
         ResizeObserver: class {
-            constructor(callback) { resize = callback; }
-            observe() {}
+            constructor(callback) { resize = this.callback = callback; }
+            observe(target) { observed.set(target, this.callback); }
             disconnect() {}
         },
         MutationObserver: class {
@@ -95,16 +110,29 @@ test('catalog names rewrap after resizing and AJAX replacement', () => {
         },
     });
 
+    assert.deepEqual(headerSizes, { '--catalog-nav-height': '60px' });
+    navHeight = 80;
+    observed.get(nav)();
+    assert.equal(headerSizes['--catalog-nav-height'], '80px');
     assert.equal(first.link.lines.length, 2);
+    assert.equal(first.extra, 20);
     assert.equal(first.link.lines.join(''), name);
     first.width = 81;
     resize([{ target: first }]);
+    assert.equal(first.extra, 6);
     assert.ok(first.link.lines.every(line => Array.from(line).length <= 60));
     assert.equal(first.link.lines.join(''), name);
 
     const second = makeHeading(name);
+    const geometry = {};
+    second.surcharge = {
+        getBoundingClientRect: () => ({ left: 80 }),
+        style: { setProperty(key, value) { geometry[key] = value; } },
+    };
+    second.availability = { getBoundingClientRect: () => ({ right: 465 }) };
     headings = [second];
     mutation();
+    assert.deepEqual(geometry, { '--surcharge-offset': '13px', '--surcharge-width': '372px' });
     assert.equal(second.link.lines.length, 2);
     assert.equal(second.link.lines.join(''), name);
 });

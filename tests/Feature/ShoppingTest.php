@@ -22,11 +22,13 @@ class ShoppingTest extends TestCase
         ]);
         $this->get(route('eshop.catalog.index'))
             ->assertOk()
-            ->assertSee('<span>Kód tovaru:</span>', false)
+            ->assertSee('<span>Názov</span><span>Kód tovaru</span>', false)
+            ->assertSee('<span class="shop-product-head-carts">Košíky</span>', false)
+            ->assertDontSee('<span>Kód tovaru:</span>', false)
             ->assertSee('class="shop-product-code-value" title="TEST-123">TEST-123</span>', false)
             ->assertDontSee('Min. 3 ks')
             ->assertSee('/js/product-name-wrap.js', false)
-            ->assertSee('Partnerská cena: nedostupná')
+            ->assertSee('Partnerská:')
             ->assertSee('Prihláste sa pre obľúbené')
             ->assertSeeInOrder(['class="shop-product-favorite"', 'class="shop-product-image"', 'class="shop-product-info"'], false)
             ->assertSee('name="quantity" type="hidden" value="3"', false)
@@ -40,6 +42,30 @@ class ShoppingTest extends TestCase
             ->assertSee('Partnerská cena');
         $this->post(route('eshop.favorites.update', $product), ['favorite' => 1])->assertRedirect(route('login'));
         $this->get(route('eshop.favorites'))->assertRedirect(route('login'));
+    }
+
+    public function test_catalog_displays_base_prices_with_and_without_vat_and_unavailable_partner_prices(): void
+    {
+        $product = Product::factory()->create(['price' => '0.50', 'currency' => 'EUR']);
+        Product::factory()->create(['price' => '100.00', 'currency' => 'EUR']);
+        $user = User::factory()->create();
+        $user->favoriteProducts()->attach($product);
+        foreach ([
+            $this->get(route('eshop.catalog.index'))->assertOk()->getContent(),
+            $this->getJson(route('eshop.catalog.index'))->assertOk()->json('results'),
+            $this->actingAs($user)->get(route('eshop.favorites'))->assertOk()->getContent(),
+            $this->postJson(route('eshop.cart.adjust', $product), ['change' => 'increase'])->assertOk()->json('results'),
+        ] as $html) {
+            $this->assertStringContainsString('0,50 EUR', $html);
+            $this->assertStringContainsString('0,62 EUR', $html);
+            $this->assertStringContainsString('Partnerská:</span>', $html);
+            $this->assertStringContainsString('nedostupná<span class="visually-hidden"> bez DPH</span>', $html);
+            $this->assertStringContainsString('nedostupná<span class="visually-hidden"> s DPH</span>', $html);
+        }
+        $catalog = $this->get(route('eshop.catalog.index'))->assertOk();
+        $catalog->assertSeeInOrder(['100,00 EUR', 'bez DPH', '123,00 EUR', 's DPH']);
+        $this->get(route('eshop.product.show', $product))
+            ->assertSeeInOrder(['Cena bez DPH', '0,50 EUR', 'Cena s DPH', '0,62 EUR', 'Partnerská cena bez DPH', 'Nedostupná', 'Partnerská cena s DPH', 'Nedostupná']);
     }
 
     public function test_guest_cart_accumulates_displays_and_removes_products(): void
@@ -119,8 +145,8 @@ class ShoppingTest extends TestCase
             ->assertSee('name="quantity" type="hidden" value="100"', false)
             ->assertSeeInOrder([
                 '<strong class="shop-product-surcharge">',
-                '<span>S príplatkom: Atypický rozmer</span>',
-                '<span>20,00 EUR bez DPH / 24,00 EUR s DPH</span>',
+                'title="S príplatkom: Atypický rozmer">S príplatkom: Atypický rozmer:</span>',
+                '<span class="shop-surcharge-price">20,00 EUR bez DPH / 24,00 EUR s DPH</span>',
                 '</strong>',
             ], false);
         $this->post(route('eshop.cart.add', $product), ['quantity' => 150])->assertSessionHasErrors('quantity');
@@ -203,7 +229,7 @@ class ShoppingTest extends TestCase
 
         foreach ([$guestHtml, $catalogHtml, $favoritesHtml, $ajaxHtml] as $html) {
             $document = new \DOMDocument;
-            @$document->loadHTML($html);
+            @$document->loadHTML('<?xml encoding="UTF-8">'.$html);
             $xpath = new \DOMXPath($document);
             $code = $xpath->query('//div[@class="shop-product-info"]/h2/following-sibling::span[@class="shop-product-meta shop-product-code"]');
 
@@ -213,8 +239,9 @@ class ShoppingTest extends TestCase
             $this->assertCount(1, $xpath->query('//span[@class="shop-product-meta shop-product-code"]/span[@class="shop-product-code-value"]'));
             $this->assertCount(0, $xpath->query('//div[@class="shop-product-info"]/following-sibling::div[1][@class="shop-product-details"]/div[@class="shop-product-actions"]/span[@class="shop-product-meta"]'));
             $this->assertCount(0, $xpath->query('//div[@class="shop-product-actions"]//span[@class="shop-product-meta shop-product-code"]'));
-            $this->assertCount(1, $xpath->query('//div[@class="shop-product-details"]/div[@class="shop-product-actions"]/following-sibling::*[1][contains(@class, "shop-product-availability")]/following-sibling::*[1][@class="shop-product-pricing"]/following-sibling::*[1][@class="shop-product-category"]'));
-            $this->assertStringContainsString('<span></span><span>Dostupnosť</span><span>Cena</span><span>Kategória</span>', $html);
+            $this->assertCount(1, $xpath->query('//div[@class="shop-product-details"]/div[@class="shop-product-actions"]/following-sibling::*[1][contains(@class, "shop-product-availability")]/following-sibling::*[1][@class="shop-product-pricing"]'));
+            $this->assertCount(0, $xpath->query('//span[@class="shop-product-category"]'));
+            $this->assertCount(1, $xpath->query('//div[@class="shop-product-head"]/span[.="Košíky"]/following-sibling::*[1][.="Dostupnosť"]/following-sibling::*[1][.="Cena"]'));
         }
     }
 
@@ -228,8 +255,9 @@ class ShoppingTest extends TestCase
             ->assertSee('value="3"', false)
             ->assertSee('<button type="submit" class="btn btn-primary shop-icon-button" aria-label="Použiť filtre"', false)
             ->assertSee('<button class="shop-cart-primary" type="submit" aria-label="Pridať do predvoleného košíka Môj košík:', false)
-            ->assertSeeInOrder(['<span>Produkt</span>', '<span></span>', '<span>Dostupnosť</span>', '<span>Cena</span>', '<span>Kategória</span>'], false)
-            ->assertSeeInOrder(['class="shop-product-favorite-form"', 'class="shop-product-image"', 'class="shop-product-info"', 'class="shop-product-actions"', 'class="shop-product-availability', 'class="shop-product-pricing"', 'class="shop-product-category"'], false);
+            ->assertSeeInOrder(['<span>Produkt</span>', '<span></span>', '<span>Dostupnosť</span>', '<span>Cena</span>'], false)
+            ->assertDontSee('<span>Kategória</span>', false)
+            ->assertSeeInOrder(['class="shop-product-favorite-form"', 'class="shop-product-image"', 'class="shop-product-info"', 'class="shop-product-actions"', 'class="shop-product-availability', 'class="shop-product-pricing"'], false);
         $this->post(route('eshop.cart.add', $product), ['quantity' => 2])->assertSessionHasErrors('quantity');
         $this->post(route('eshop.cart.add', $product), ['quantity' => 3.5])->assertSessionHasErrors('quantity');
         $this->assertSame(0, $user->shoppingCarts()->where('is_default', true)->firstOrFail()->products()->count());
@@ -303,7 +331,7 @@ class ShoppingTest extends TestCase
             $this->get(route('eshop.favorites'))->assertOk()->getContent(),
             $this->getJson(route('eshop.catalog.index'))->assertOk()->json('results'),
         ] as $html) {
-            $this->assertStringContainsString('<span class="shop-cart-primary-name">Druhy kosik</span>', $html);
+            $this->assertStringContainsString('<span class="shop-cart-primary-name">Druhy kosi…</span>', $html);
             $this->assertStringContainsString('title="Pridať 1 ks do košíka Druhy kosik"', $html);
             $this->assertCartBadge($html, $product, $default->id, 100000);
             $this->assertNoCartOption($html, $product, $other->id);
@@ -313,6 +341,26 @@ class ShoppingTest extends TestCase
         $this->delete(route('eshop.cart.remove', $product), ['cart_id' => $default->id])->assertSessionHasNoErrors();
         $this->assertSame(0, $default->products()->count());
         $this->assertSame(6, $other->products()->firstOrFail()->pivot->quantity);
+    }
+
+    public function test_cart_picker_marks_carts_containing_the_current_product(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $otherProduct = Product::factory()->create();
+        $filled = $user->shoppingCarts()->create(['name' => 'Plný', 'is_default' => false]);
+        $empty = $user->shoppingCarts()->create(['name' => 'Prázdny', 'is_default' => false]);
+        $filled->products()->attach($product, ['quantity' => 2]);
+        $empty->products()->attach($otherProduct, ['quantity' => 1]);
+        $this->actingAs($user);
+
+        $html = $this->getJson(route('eshop.catalog.index'))->assertOk()->json('results');
+        $this->assertStringContainsString('data-cart-key="'.$filled->id.'" data-unit="'.$product->sales_unit.'" data-cart-has-product="true"', $html);
+        $this->assertStringContainsString('data-cart-key="'.$empty->id.'" data-unit="'.$product->sales_unit.'" data-cart-has-product="false"', $html);
+
+        $url = route('eshop.cart.adjust', ['product' => $product, 'cart_id' => $filled->id]);
+        $response = $this->postJson($url, ['change' => 'set', 'cart_quantity' => 0])->assertOk();
+        $this->assertStringContainsString('data-cart-key="'.$filled->id.'" data-unit="'.$product->sales_unit.'" data-cart-has-product="false"', $response->json('results'));
     }
 
     public function test_only_cart_is_shown_as_primary_and_not_repeated_in_the_picker(): void
@@ -359,7 +407,7 @@ class ShoppingTest extends TestCase
         $response = $this->postJson(route('eshop.carts.default', $other), ['product_ids' => [$product->id]])
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('header', fn ($header) => str_contains($header, 'Druhy kosik · predvolený'))
-            ->assertJsonPath('results', fn ($results) => str_contains($results, '<span class="shop-cart-primary-name">Druhy kosik</span>'));
+            ->assertJsonPath('results', fn ($results) => str_contains($results, '<span class="shop-cart-primary-name">Druhy kosi…</span>'));
         $this->assertCartBadge($response->json('results'), $product, null, 3);
         $this->assertCartBadge($response->json('results'), $product, $default->id, 0);
         $this->assertNoCartOption($response->json('results'), $product, $other->id);
@@ -450,7 +498,7 @@ class ShoppingTest extends TestCase
         $this->assertCartBadge($html, $product, null, 0);
     }
 
-    public function test_default_cart_name_is_limited_to_fifteen_characters_in_product_lists(): void
+    public function test_default_cart_name_is_limited_to_ten_characters_in_product_lists(): void
     {
         $user = User::factory()->create();
         $product = Product::factory()->create();
@@ -459,11 +507,11 @@ class ShoppingTest extends TestCase
         $this->actingAs($user);
 
         foreach ([
-            ['WWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWW'],
-            ['WWWWWWWWWWWWWWWZ', 'WWWWWWWWWWWWWWW…'],
-            ['žltý názov 123456789', 'žltý názov 1234…'],
-            ["12345678901234e\u{0301}extra", "12345678901234e\u{0301}…"],
-            ['abc<defghijklmnop', 'abc<defghijklmn…'],
+            ['WWWWWWWWWW', 'WWWWWWWWWW'],
+            ['WWWWWWWWWWZ', 'WWWWWWWWWW…'],
+            ['žltý názov 123456789', 'žltý názov…'],
+            ["123456789e\u{0301}extra", "123456789e\u{0301}…"],
+            ['abc<defghijklmnop', 'abc<defghi…'],
         ] as [$name, $displayName]) {
             $this->put(route('eshop.carts.rename', $cart), ['name' => $name])->assertSessionHasNoErrors();
             foreach ([
@@ -500,6 +548,41 @@ class ShoppingTest extends TestCase
         $html = $this->get(route('eshop.catalog.index'))->getContent();
         $this->assertCartBadge($html, $product, null, 100000);
         $this->assertCartControls($html, $product, false, true);
+    }
+
+    public function test_guest_can_set_cart_quantity_with_product_limits(): void
+    {
+        $product = Product::factory()->create(['minimum_order_quantity' => 6, 'order_increment' => 3]);
+        $url = route('eshop.cart.adjust', $product);
+        $response = $this->postJson($url, ['change' => 'set', 'cart_quantity' => 9])->assertOk();
+        $this->assertCartBadge($response->json('results'), $product, null, 9);
+        foreach ([3, 7, -1, 100001, 'abc', ''] as $quantity) {
+            $this->postJson($url, ['change' => 'set', 'cart_quantity' => $quantity])
+                ->assertUnprocessable()->assertJsonValidationErrors('cart_quantity');
+        }
+        $this->assertCartBadge($this->getJson(route('eshop.catalog.index'))->json('results'), $product, null, 9);
+        $response = $this->postJson($url, ['change' => 'set', 'cart_quantity' => 0])->assertOk();
+        $this->assertCartBadge($response->json('results'), $product, null, 0);
+        $this->postJson(route('eshop.cart.adjust', ['product' => $product, 'cart_id' => 1]), ['change' => 'set', 'cart_quantity' => 6])->assertNotFound();
+    }
+
+    public function test_setting_quantity_updates_only_the_selected_owned_cart(): void
+    {
+        $user = User::factory()->create();
+        $foreign = User::factory()->create()->shoppingCarts()->firstOrFail();
+        $product = Product::factory()->create(['minimum_order_quantity' => 6, 'order_increment' => 3]);
+        $default = $user->shoppingCarts()->firstOrFail();
+        $other = $user->shoppingCarts()->create(['name' => 'Práca', 'is_default' => false]);
+        $default->products()->attach($product, ['quantity' => 6]);
+        $this->actingAs($user);
+
+        $response = $this->postJson(route('eshop.cart.adjust', ['product' => $product, 'cart_id' => $other->id]), ['change' => 'set', 'cart_quantity' => 12])->assertOk();
+        $this->assertCartBadge($response->json('results'), $product, $other->id, 12);
+        $this->assertSame(6, $default->products()->firstOrFail()->pivot->quantity);
+        $this->postJson(route('eshop.cart.adjust', ['product' => $product, 'cart_id' => $foreign->id]), ['change' => 'set', 'cart_quantity' => 6])->assertNotFound();
+        $this->postJson(route('eshop.cart.adjust', ['product' => $product, 'cart_id' => $other->id]), ['change' => 'set', 'cart_quantity' => 0])->assertOk();
+        $this->assertSame(0, $other->products()->count());
+        $this->assertSame(6, $default->products()->firstOrFail()->pivot->quantity);
     }
 
     public function test_adjustment_changes_only_the_current_default_cart(): void
@@ -735,10 +818,10 @@ class ShoppingTest extends TestCase
         $this->assertCount(1, $buttons);
         $this->assertCount(1, $xpath->query('preceding-sibling::span[@class="shop-cart-quantity-controls"]', $buttons->item(0)));
         $badge = $xpath->query($cartId === null
-            ? '../span[@class="shop-cart-quantity-controls"]/span[@class="shop-cart-quantity"]'
-            : '../span[@class="shop-cart-quantity-controls"]/span[@class="shop-cart-quantity"]', $buttons->item(0));
+            ? '../span[@class="shop-cart-quantity-controls"]/input[@class="shop-cart-quantity"]'
+            : '../span[@class="shop-cart-quantity-controls"]/input[@class="shop-cart-quantity"]', $buttons->item(0));
         $this->assertCount(1, $badge);
-        $this->assertSame((string) $quantity, trim($badge->item(0)->textContent));
+        $this->assertSame(number_format($quantity, 0, ',', ' '), $badge->item(0)->getAttribute('value'));
         $this->assertStringContainsString('V ko', $buttons->item(0)->getAttribute('aria-label'));
         $this->assertStringContainsString($quantity.' ks', $buttons->item(0)->getAttribute('aria-label'));
     }

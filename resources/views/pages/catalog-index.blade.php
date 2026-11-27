@@ -4,9 +4,9 @@
 @section('description', 'Prehľad testovacích produktov podľa kategórií vrátane detailov, dostupnosti a ceny.')
 
 @section('content')
-<section class="shop-catalog py-2" data-live-catalog>
+<section class="shop-catalog pb-2" data-live-catalog>
     <div class="container">
-        <form method="get" action="{{ route('eshop.catalog.index', [], false) }}" class="shop-catalog-filters" data-catalog-form>
+        <form method="get" action="{{ route('eshop.catalog.index', [], false) }}" class="shop-catalog-filters pt-2" data-catalog-form>
             <div class="shop-catalog-heading">
                 <h1><a class="shop-catalog-home" href="{{ route('eshop.catalog.index', [], false) }}" aria-label="E-shop: späť na začiatok" title="Späť na začiatok e-shopu">E-shop</a></h1>
                 <button class="shop-assortment-trigger" type="button" data-assortment-trigger aria-expanded="false" aria-controls="catalog-assortment" aria-haspopup="dialog"><i class="bi bi-grid" aria-hidden="true"></i><span>Sortiment</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
@@ -15,7 +15,6 @@
                     <summary><i class="bi bi-funnel" aria-hidden="true"></i> Filtre</summary>
                     <div id="catalog-active-filters" class="shop-active-filters" data-catalog-active>@include('pages.catalog-active-filters')</div>
                 </details>
-                <span class="shop-catalog-total" data-catalog-total>{{ $products instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $products->total() : $products->count() }} položiek</span>
             </div>
             <div class="shop-search">
                 <label for="catalog-search" class="visually-hidden">Vyhľadávanie</label>
@@ -73,6 +72,7 @@
 
         <div class="visually-hidden" data-catalog-status role="status" aria-live="polite"></div>
         <div class="alert alert-danger" data-catalog-error role="alert" hidden></div>
+        <div class="shop-catalog-total" data-catalog-total>{{ $products instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $products->total() : $products->count() }} položiek</div>
         <div data-catalog-results aria-busy="false">@include('pages.catalog-results')</div>
     </div>
 </section>

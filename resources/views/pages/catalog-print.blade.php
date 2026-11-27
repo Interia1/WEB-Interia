@@ -34,7 +34,7 @@
                             <th scope="col">Kategória</th>
                             <th scope="col">Krátky popis</th>
                             <th scope="col">Dostupnosť</th>
-                            <th scope="col">Cena</th>
+                            <th scope="col">Cena bez DPH</th>
                         </tr>
                     </thead>
                     <tbody>

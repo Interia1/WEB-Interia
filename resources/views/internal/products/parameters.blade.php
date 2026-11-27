@@ -7,7 +7,10 @@
             @foreach ($parameterCategory->parameters as $parameter)
                 @php($value = old('parameters.'.$parameter->id, $parameterValues[$parameter->id] ?? ''))
                 <div class="row g-2 align-items-center mb-2">
-                    <label class="col-sm-4 col-form-label py-0" for="value-{{ $parameter->id }}">{{ $parameter->name }}{{ $parameter->unit ? ' ('.$parameter->unit.')' : '' }}{{ $parameter->required ? ' *' : '' }}</label>
+                    <div class="col-sm-4 admin-help-field">
+                        @include('internal._field-help', ['helpId' => 'product-parameter-'.$parameter->id, 'helpLabel' => $parameter->name, 'helpText' => ($bulk ?? false) ? 'Vyplňte spoločnú hodnotu pre označené produkty. Prázdne pole znamená bez zmeny.' : ($parameter->required ? 'Tento údaj je povinný. Vyplňte hodnotu produktu; podľa nej ho zákazník môže filtrovať.' : 'Voliteľná hodnota produktu. Ak je filter zapnutý, zákazník podľa nej môže produkt filtrovať.')])
+                        <label class="col-form-label py-0" for="value-{{ $parameter->id }}">{{ $parameter->name }}{{ $parameter->unit ? ' ('.$parameter->unit.')' : '' }}{{ $parameter->required ? ' *' : '' }}</label>
+                    </div>
                     <div class="col-sm-8">
                         @if ($parameter->type === 'number')
                             <input class="form-control form-control-sm" id="value-{{ $parameter->id }}" name="parameters[{{ $parameter->id }}]" type="number" step="0.0001" min="-99999999.9999" max="99999999.9999" value="{{ $value }}" @required($parameter->required && !($bulk ?? false))>

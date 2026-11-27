@@ -12,6 +12,16 @@ class InternalAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_shop_tab_is_shared_by_internal_pages_only(): void
+    {
+        $this->actingAs(User::factory()->administrator()->create());
+        foreach (['internal.dashboard', 'internal.catalog.index', 'internal.products.create', 'internal.users.index'] as $route) {
+            $response = $this->get(route($route))->assertOk();
+            $this->assertSame(1, substr_count($response->getContent(), 'admin-side-shop-link" href="/eshop/katalog"'));
+        }
+        $this->get(route('eshop.catalog.index'))->assertOk()->assertDontSee('admin-side-shop-link');
+    }
+
     public function test_customer_cannot_access_internal_zone(): void
     {
         $customer = User::factory()->create();

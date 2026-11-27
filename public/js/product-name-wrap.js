@@ -34,11 +34,34 @@ if (typeof module !== 'undefined' && module.exports) {
         const catalog = document.querySelector('.shop-catalog');
         if (!catalog) return;
 
+        const nav = document.querySelector('.site-nav.sticky-top');
+        if (nav) {
+            const syncHeader = () => catalog.style.setProperty('--catalog-nav-height', `${nav.getBoundingClientRect().height}px`);
+            syncHeader();
+            if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncHeader).observe(nav);
+            else window.addEventListener('resize', syncHeader);
+        }
+
         const context = document.createElement('canvas').getContext('2d');
         if (!context) throw new Error('Product names cannot be measured without a canvas context.');
 
         let widths = new WeakMap();
         const render = heading => {
+            const row = heading.closest('.shop-product-row');
+            const picker = row.querySelector('.shop-cart-picker');
+            let extra = 0;
+            if (picker && window.matchMedia('(min-width: 1200px)').matches) {
+                const left = picker.getBoundingClientRect().left;
+                const surcharge = row.querySelector('.shop-product-surcharge');
+                if (surcharge) {
+                    const right = row.querySelector('.shop-product-availability').getBoundingClientRect().right;
+                    surcharge.style.setProperty('--surcharge-offset', `${left - surcharge.getBoundingClientRect().left}px`);
+                    surcharge.style.setProperty('--surcharge-width', `${right - left}px`);
+                } else {
+                    extra = Math.max(0, (left - heading.parentElement.getBoundingClientRect().right) / 2);
+                }
+            }
+            heading.style.setProperty('--product-name-extra', `${extra}px`);
             const width = heading.getBoundingClientRect().width;
             if (width <= 0 || widths.get(heading) === width) return;
             widths.set(heading, width);
@@ -62,13 +85,18 @@ if (typeof module !== 'undefined' && module.exports) {
 
         const observer = typeof ResizeObserver === 'undefined'
             ? null
-            : new ResizeObserver(entries => entries.forEach(entry => render(entry.target)));
+            : new ResizeObserver(entries => {
+                const rows = new Set(entries.map(entry => entry.target.closest('.shop-product-row')));
+                rows.forEach(row => render(row.querySelector('.shop-product-name')));
+            });
         const refresh = () => {
             observer?.disconnect();
             widths = new WeakMap();
             catalog.querySelectorAll('.shop-product-name').forEach(heading => {
                 render(heading);
-                observer?.observe(heading);
+                observer?.observe(heading.parentElement);
+                const picker = heading.closest('.shop-product-row').querySelector('.shop-cart-picker');
+                if (picker) observer?.observe(picker);
             });
         };
 

@@ -31,13 +31,18 @@ zatial nie je dostupne.
 Pri kazdom produkte tlacidlo zobrazuje nazov predvoleneho kosika a cislo
 oznacuje mnozstvo produktu v nom; v rozbalenej ponuke su ostatne kosiky
 s ich mnozstvami. Predvoleny kosik sa zobrazuje iba v hlavnom tlacidle.
-Tlacidlo zobrazuje najviac 15 znakov nazvu; dlhsie nazvy sa mozu v pevnej
-sirke skratit aj skor. Cely nazov je v jeho popise.
-Cast panelu s nazvom ma rovnaku sirku nezavisle od nazvu; cast s mnozstvom
+Tlacidlo zobrazuje nazov vedla mnozstva v jednom riadku. Pri nazve dlhsom
+ako 10 znakov zobrazi prvych 10 znakov a tri bodky. Stlpec kosika ma na tento
+nazov vyhradene miesto vedla kodu tovaru. Na pocitaci je kosik mierne vpravo
+od stredu svojho stlpca. Cely nazov je v popise tlacidla.
+Cast panelu s nazvom sa prisposobi aj sirsim pismenam; cast s mnozstvom
 ma rovnaku sirku ako v rozbalenom zozname. Na uzkej obrazovke sa panel
 prisposobi dostupnemu priestoru.
 Tlacidlami minus a plus pri cisle sa meni mnozstvo v danom kosiku:
 plus pri nule prida minimalne mnozstvo a minus pri minime produkt odstrani.
+Mnozstvo mozno aj prepisat a potvrdit klavesom Enter alebo opustenim pola.
+Nula produkt odstrani; ostatne hodnoty musia splnat minimum a davku produktu.
+Priame prepisanie vyzaduje JavaScript.
 Kliknutie na nazov kosika prida minimalne mnozstvo produktu; dalsie zmeny
 prebiehaju po davkach produktu pomocou tlacidiel minus a plus.
 Pri zmene mnozstva zostava ponuka kosikov otvorena az do odchodu mysou;

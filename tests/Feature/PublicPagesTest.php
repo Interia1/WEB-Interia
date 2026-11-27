@@ -347,18 +347,9 @@ class PublicPagesTest extends TestCase
             $this->get($path)
                 ->assertOk()
                 ->assertSee('data-history-back', false)
-                ->assertSee('history-nav-chevron-triple', false)
-                ->assertSeeInOrder([
-                    'bi-chevron-left',
-                    'bi-chevron-left',
-                    'bi-chevron-left',
-                ], false)
+                ->assertSee('M19 12H5M12 5l-7 7 7 7', false)
                 ->assertSee('data-history-forward', false)
-                ->assertSeeInOrder([
-                    'bi-chevron-right',
-                    'bi-chevron-right',
-                    'bi-chevron-right',
-                ], false)
+                ->assertSee('M5 12h14M12 5l7 7-7 7', false)
                 ->assertSee('data-history-back-count', false)
                 ->assertSee('data-history-forward-count', false);
         }

@@ -196,7 +196,7 @@ class ProductSeeder extends Seeder
                 'type' => 'select',
                 'options' => $surchargeReasons,
                 'required' => false,
-                'filterable' => false,
+                'filterable' => true,
                 'position' => 64998,
             ]);
             $category->parameters()->updateOrCreate(['name' => 'Príplatok bez DPH'], [
@@ -204,7 +204,7 @@ class ProductSeeder extends Seeder
                 'unit' => 'EUR',
                 'options' => null,
                 'required' => false,
-                'filterable' => false,
+                'filterable' => true,
                 'position' => 64999,
             ]);
             $category->parameters()->updateOrCreate(['name' => 'Príplatok s DPH'], [
@@ -212,7 +212,7 @@ class ProductSeeder extends Seeder
                 'unit' => 'EUR',
                 'options' => null,
                 'required' => false,
-                'filterable' => false,
+                'filterable' => true,
                 'position' => 65000,
             ]);
         });

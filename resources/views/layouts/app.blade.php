@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="/assets/app.css?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body class="d-flex flex-column min-vh-100 bg-light text-dark">
-<nav class="navbar navbar-expand-xl border-bottom shadow-sm site-nav sticky-top" aria-label="Hlavná navigácia">
+<nav @class(['navbar navbar-expand-xl border-bottom shadow-sm site-nav', 'sticky-top' => ! request()->routeIs('eshop.catalog.index')]) aria-label="Hlavná navigácia">
     <div class="container">
         <div class="site-brand-contact">
             <a class="navbar-brand d-flex align-items-center" href="{{ route('home', [], false) }}" aria-label="Domov" title="Domov">
@@ -39,19 +39,15 @@
             <ul class="navbar-nav ms-auto gap-lg-2">
                 <li class="nav-item history-nav" aria-label="História prehliadania">
                     <button type="button" class="history-nav-button" data-history-back aria-label="Späť" title="Späť">
-                        <span class="history-nav-chevron-triple" aria-hidden="true">
-                            <i class="bi bi-chevron-left"></i>
-                            <i class="bi bi-chevron-left"></i>
-                            <i class="bi bi-chevron-left"></i>
-                        </span>
+                        <svg class="history-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M19 12H5M12 5l-7 7 7 7"></path>
+                        </svg>
                         <span class="history-nav-count history-nav-count-back" data-history-back-count aria-hidden="true">–</span>
                     </button>
                     <button type="button" class="history-nav-button" data-history-forward aria-label="Ďalej" title="Ďalej">
-                        <span class="history-nav-chevron-triple" aria-hidden="true">
-                            <i class="bi bi-chevron-right"></i>
-                            <i class="bi bi-chevron-right"></i>
-                            <i class="bi bi-chevron-right"></i>
-                        </span>
+                        <svg class="history-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M5 12h14M12 5l7 7-7 7"></path>
+                        </svg>
                         <span class="history-nav-count history-nav-count-forward" data-history-forward-count aria-hidden="true">–</span>
                     </button>
                 </li>
@@ -113,7 +109,11 @@
     </div>
 </nav>
 
-<main class="flex-grow-1">
+@php($showAdminShopLink = request()->routeIs('internal.*'))
+<main @class(['flex-grow-1', 'admin-with-shop-link' => $showAdminShopLink])>
+    @if ($showAdminShopLink)
+        <a class="shop-catalog-home admin-side-shop-link" href="{{ route('eshop.catalog.index', [], false) }}">E-shop</a>
+    @endif
     @error('quantity')
         <div class="container mt-3"><div class="alert alert-danger" role="alert">{{ $message }}</div></div>
     @enderror

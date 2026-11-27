@@ -49,6 +49,13 @@ class GuestCart
     {
         $quantities = $this->quantities();
         $quantity = CartQuantity::adjust($product, $quantities[$product->id] ?? 0, $increase);
+
+        $this->set($product, $quantity);
+    }
+
+    public function set(Product $product, int $quantity): void
+    {
+        $quantities = $this->quantities();
         if ($quantity === 0) {
             unset($quantities[$product->id]);
         } else {

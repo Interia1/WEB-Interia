@@ -7,6 +7,20 @@ use Illuminate\Validation\ValidationException;
 
 class CartQuantity
 {
+    public static function validate(Product $product, int $quantity): void
+    {
+        if ($quantity !== 0 && $quantity < $product->minimum_order_quantity) {
+            throw ValidationException::withMessages([
+                'cart_quantity' => 'Minimálne množstvo je '.$product->minimum_order_quantity.' '.$product->sales_unit.'.',
+            ]);
+        }
+        if ($quantity !== 0 && $quantity % $product->order_increment !== 0) {
+            throw ValidationException::withMessages([
+                'cart_quantity' => 'Množstvo musí byť násobkom dávky '.$product->order_increment.' '.$product->sales_unit.'.',
+            ]);
+        }
+    }
+
     public static function adjust(Product $product, int $current, bool $increase): int
     {
         if ($increase) {

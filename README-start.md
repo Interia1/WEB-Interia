@@ -7,7 +7,7 @@ Toto je novy, jednoduchy postup bez obchadzok.
 - Laravel server na porte `8000`
 - Meilisearch na porte `7700` pri spusteni cez Docker Compose
 - Host `0.0.0.0` (dostupne na PC aj na mobile v rovnakej sieti)
-- V Codespaces sa Meilisearch spusti a prvotny index vytvori automaticky
+- V Codespaces sa lokalny Meilisearch spusti pri starte kontajnera a index produktov sa obnovi; vyzaduje nainstalovany program `meilisearch`.
 - V Codespaces sa pre web pouziva verejna URL portu `8000`
 
 ## Odporucane spustenie s vyhladavanim
@@ -67,3 +67,6 @@ curl -I http://127.0.0.1:8000
 
 2. Ak je port obsadeny inou appkou, zastavte ju.
 3. V Codespaces nastavte port 8000 na Public a otvorte URL z panelu Ports.
+4. Ak sa produkt neda ulozit pre chybu Meilisearch, overte `curl http://127.0.0.1:7700/health`.
+   Chyby lokalneho vyhladavania najdete v `/tmp/web-interia-meilisearch.log`; po obnoveni sluzby
+   spustite `php artisan scout:sync-index-settings` a `php artisan scout:import 'App\Models\Product'`.

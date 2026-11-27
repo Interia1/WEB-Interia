@@ -1,5 +1,5 @@
-<span class="shop-cart-quantity-controls" data-cart-key="{{ $cartKey }}" data-unit="{{ $product->sales_unit }}">
+<span class="shop-cart-quantity-controls" data-cart-key="{{ $cartKey }}" data-unit="{{ $product->sales_unit }}" data-cart-has-product="{{ $quantity > 0 ? 'true' : 'false' }}">
     <button class="shop-cart-adjust" type="submit" formaction="{{ $adjustUrl }}" formnovalidate name="change" value="decrease" aria-label="Znížiť množstvo {{ $product->name }} v košíku {{ $cartName }}" title="Znížiť množstvo" @disabled($quantity === 0)>−</button>
-    <span class="shop-cart-quantity" aria-label="V košíku: {{ $quantity }} {{ $product->sales_unit }}">{{ $quantity }}</span>
+    <input class="shop-cart-quantity" type="text" inputmode="numeric" size="6" value="{{ number_format($quantity, 0, ',', ' ') }}" data-saved-quantity="{{ $quantity }}" data-adjust-url="{{ $adjustUrl }}" aria-label="Množstvo {{ $product->name }} v košíku {{ $cartName }} ({{ $product->sales_unit }})" readonly>
     <button class="shop-cart-adjust" type="submit" formaction="{{ $adjustUrl }}" formnovalidate name="change" value="increase" aria-label="Zvýšiť množstvo {{ $product->name }} v košíku {{ $cartName }}" title="Zvýšiť množstvo" @disabled($quantity > 100000 - $product->order_increment)>+</button>
 </span>

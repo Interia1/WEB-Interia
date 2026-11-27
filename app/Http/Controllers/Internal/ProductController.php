@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Internal;
 use App\Http\Controllers\Controller;
 use App\Models\CatalogCategory;
 use App\Models\Product;
+use App\Models\SurchargeType;
 use App\Services\ProductParameters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class ProductController extends Controller
         $product = new Product(['category' => $category]);
 
         return view('internal.products.bulk', [
-            ...$this->formData($product),
+            ...$this->parameterData($product),
             'products' => Product::where('category', $category)->orderBy('name')->paginate(50)->withQueryString(),
             'bulk' => true,
         ]);
@@ -74,6 +75,7 @@ class ProductController extends Controller
         $product = DB::transaction(function () use ($data, $values) {
             CatalogCategory::firstOrCreate(['slug' => $data['category']], ['name' => $data['category_label']]);
             $product = Product::create($data);
+            $this->rememberSurchargeType($product);
             app(ProductParameters::class)->replace($product, $values);
 
             return $product;
@@ -95,6 +97,7 @@ class ProductController extends Controller
         DB::transaction(function () use ($product, $data, $values) {
             CatalogCategory::firstOrCreate(['slug' => $data['category']], ['name' => $data['category_label']]);
             $product->update($data);
+            $this->rememberSurchargeType($product);
             app(ProductParameters::class)->replace($product, $values);
         });
 
@@ -110,6 +113,31 @@ class ProductController extends Controller
 
     /** @return array<string, mixed> */
     private function formData(Product $product, ?Product $source = null): array
+    {
+        return [
+            ...$this->parameterData($product, $source),
+            'surchargeTypes' => SurchargeType::orderBy('name')->pluck('name'),
+            'surchargePrices' => DB::table('surcharge_price_suggestions')->get()->groupBy('name')
+                ->map(fn ($prices) => $prices->pluck('net', 'currency')),
+        ];
+    }
+
+    private function rememberSurchargeType(Product $product): void
+    {
+        if ($product->surcharge_name !== null) {
+            SurchargeType::firstOrCreate(['name' => $product->surcharge_name]);
+            if ($product->wasRecentlyCreated || $product->wasChanged(['surcharge_name', 'surcharge_net', 'currency'])) {
+                DB::table('surcharge_price_suggestions')->upsert([[
+                    'name' => $product->surcharge_name,
+                    'currency' => $product->currency,
+                    'net' => $product->surcharge_net,
+                ]], ['name', 'currency'], ['net']);
+            }
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function parameterData(Product $product, ?Product $source = null): array
     {
         return [
             'product' => $product,
@@ -131,6 +159,8 @@ class ProductController extends Controller
             'category' => ['required', 'string', 'max:100', 'alpha_dash:ascii'],
             'category_label' => ['required', 'string', 'max:100'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'surcharge_name' => ['present_with:surcharge_net', 'required_with:surcharge_net', 'nullable', 'string', 'max:100'],
+            'surcharge_net' => ['present_with:surcharge_name', 'required_with:surcharge_name', 'nullable', 'decimal:0,2', 'gt:0', 'max:99999999.99', 'numeric'],
             'currency' => ['required', 'string', 'size:3'],
             'availability' => ['required', 'string', 'max:100'],
             'short_description' => ['required', 'string', 'max:255'],

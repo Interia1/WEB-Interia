@@ -17,6 +17,7 @@
     </button>
     <div class="dropdown-menu dropdown-menu-end cart-menu-dropdown" id="headerCart" aria-labelledby="headerCartToggle">
         <h2 class="h6 mb-3">Váš košík</h2>
+        <p class="small text-secondary">Ceny v košíku sú bez DPH.</p>
         <div class="alert alert-danger" data-header-cart-error role="alert" hidden></div>
         @auth
             <div class="cart-menu-carts">
