@@ -4,24 +4,19 @@ Tento návod použite vždy na konci práce, pred vypnutím Codespace alebo pred
 
 ## 1. Vytvorenie zálohy
 
-1. V Codespaces otvorte spodný panel **Terminal**.
-2. Skontrolujte, že pred kurzorom vidíte cestu `/workspaces/WEB-Interia`.
-3. Napíšte tento príkaz a stlačte **Enter**:
-
-```bash
-./scripts/backup-full.sh
-```
-
-4. Počkajte, kým sa zobrazí text `Full backup created`.
-5. Záloha je hotová. Je to nový súbor, ktorý sa začína názvom `WEB-Interia-FULL-` a končí `.tar.gz`.
+1. Vo VS Code zvoľte **Terminal → New Terminal**. Dole sa otvorí nový terminál.
+2. Ak v termináli nie ste v priečinku projektu, napíšte `cd /workspaces/WEB-Interia` a stlačte **Enter**.
+3. Skopírujte iba tento príkaz: `./scripts/backup-full.sh`
+4. Kliknite do **terminálu**, vložte tam príkaz a stlačte **Enter**. Samotné označenie alebo skopírovanie textu v návode zálohu nespustí.
+5. Počkajte na správu `Full backup created:`. Pod ňou uvidíte presnú cestu k novému súboru `.tar.gz`. Ak terminál namiesto toho vypíše chybu, zálohu nepovažujte za hotovú.
 
 ## 2. Stiahnutie zálohy do PC
 
-Priečinok `WEB-Interia-backups` v projekte je odkaz na zálohy uložené mimo projektu. Pri každom spustení alebo pripojení ku Codespace sa odkaz automaticky obnoví, ak chýba. Zostane dostupný aj po zatvorení a opätovnom otvorení toho istého Codespace. Zmazanie Codespace však môže odstrániť aj zálohy, preto si ich sťahujte do PC.
+Priečinok `WEB-Interia-backups` v projekte je odkaz na zálohy uložené mimo projektu. Zmazanie Codespace môže odstrániť aj tieto zálohy, preto si archív stiahnite do PC.
 
 1. Vo VS Code kliknite vľavo na ikonu súborov, teda **Explorer**.
 2. V zozname priečinkov nájdite a otvorte `WEB-Interia-backups`.
-3. Nájdite najnovší súbor, ktorý sa začína `WEB-Interia-FULL-` a končí `.tar.gz`.
+3. Ak vidíte len staré zálohy, kliknite hore v **Exploreri** na **↻ Refresh (Obnoviť)**. Vyberte súbor `.tar.gz` s rovnakým dátumom a časom, aký vypísal terminál. Súbor `-git-status.txt` nie je záloha.
 4. Kliknite na tento súbor pravým tlačidlom myši.
 5. Kliknite na **Download**.
 6. Počkajte na stiahnutie a súbor si nechajte uložený v PC, napríklad v priečinku `Dokumenty/WEB-Interia-zalohy`.
@@ -38,4 +33,4 @@ Nerozbaľujte zálohu priamo cez aktuálny projekt. Najskôr ju vždy rozbaľte 
 
 ## Automatická záloha pri štarte
 
-Pri spustení webu cez `./start.sh` alebo `start.bat` sa plná záloha vytvorí automaticky aj bez týchto krokov.
+Pri spustení webu cez `./start.sh` alebo `start.bat` sa plná záloha vytvorí automaticky, pokiaľ nie je vypnutá nastavením `WEB_AUTO_BACKUP=0`. Samotné otvorenie Codespace novú zálohu nevytvorí. Ak chcete uložiť aktuálnu prácu pred zatvorením, použite postup v časti 1.
