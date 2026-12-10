@@ -26,7 +26,8 @@ test('hovered or focused cart options have bold, underlined text', () => {
 test('header cart choices use the product cart colors and distinguish the default', () => {
     assert.match(styles, /\.cart-menu-cart-name,\s*\.cart-menu-select\s*\{[^}]*width:\s*100%;[^}]*padding:\s*0\.35rem 0\.45rem;/);
     assert.match(styles, /\.cart-menu-cart-name,\s*\.cart-menu-select\s*\{[^}]*font-size:\s*1\.05rem;[^}]*font-weight:\s*500;/);
-    assert.match(styles, /\.cart-menu-cart-name\s*\{[^}]*background:\s*#0d6efd;[^}]*color:\s*#fff;/);
+    assert.match(styles, /\.cart-menu-cart-name,[^{]*\.shop-cart-picker \.btn-primary\s*\{[^}]*--bs-btn-bg:/);
+    assert.match(styles, /\.cart-menu-cart-name\s*\{[^}]*background:\s*var\(--bs-btn-bg\);[^}]*color:\s*var\(--bs-btn-color\);/);
     assert.match(styles, /\.cart-menu-select\s*\{[^}]*background:\s*#eaf3ff;[^}]*color:\s*#28415f;/);
     const hover = styles.match(/\.cart-menu-select:hover,\s*\.cart-menu-select:focus-visible\s*\{([^}]*)\}/);
     assert.ok(hover);

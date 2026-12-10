@@ -68,7 +68,7 @@ test('availability and price follow purchase controls on desktop and mobile', ()
     assert.match(styles, /\.shop-product-availability\s*\{\s*text-align:\s*center;/);
     assert.match(styles, /\.shop-product-pricing\s*\{\s*grid-column:\s*6 \/ 8;/);
     assert.match(styles, /\.shop-product-pricing\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);\s*text-align:\s*center;/);
-    assert.match(styles, /\.shop-product-price\s*\{\s*text-align:\s*center;/);
+    assert.match(styles, /\.shop-product-price\s*\{\s*text-align:\s*left;/);
     assert.match(styles, /\.shop-product-actions\s*\{[^}]*grid-row:\s*1;/);
     assert.match(styles, /\.shop-product-availability\s*\{\s*grid-column:\s*1;\s*grid-row:\s*2;/);
     assert.match(styles, /\.shop-product-pricing\s*\{\s*grid-column:\s*2;\s*grid-row:\s*2;/);
@@ -120,7 +120,7 @@ function setup({ href = 'http://localhost/eshop/katalog', category = '', buttons
         getBoundingClientRect() { return { top: 80 }; },
         style: { setProperty(name, value) { this[name] = value; } },
         querySelector(selector) { return selector === '[data-catalog-form]' ? form : node(selector); },
-        querySelectorAll(selector) { return selector === 'a[title], button[title]' ? tooltipTargets : categoryButtons; },
+        querySelectorAll(selector) { return selector === 'a[title], button[title], [data-surcharge-tooltip][title]' ? tooltipTargets : categoryButtons; },
         addEventListener(name, handler) { handlers.set(`catalog:${name}`, handler); },
     };
     const context = vm.createContext({
@@ -201,7 +201,8 @@ test('catalog tooltips support hover and focus and are disposed before AJAX repl
         hide() { this.hidden = true; }
         dispose() { this.disposed = true; }
     } };
-    const app = setup({ bootstrap, tooltipTargets: [{}] });
+    let surcharge = false;
+    const app = setup({ bootstrap, tooltipTargets: [{ hasAttribute: name => surcharge && name === 'data-surcharge-tooltip' }] });
     assert.equal(instances.length, 1);
     assert.equal(instances[0].options.trigger, 'hover focus');
     assert.equal(instances[0].options.container, 'body');
@@ -211,7 +212,9 @@ test('catalog tooltips support hover and focus and are disposed before AJAX repl
     assert.equal(instances[0].hidden, true);
     app.handlers.get('form:submit')({ preventDefault() {} });
     assert.equal(instances[0].disposed, true);
+    surcharge = true;
     await app.respond(0, { filters: 'NEW FILTERS' });
+    assert.equal(instances[1].options.customClass, 'shop-tooltip shop-tooltip-surcharge');
     assert.equal(instances[0].disposed, true);
     assert.equal(instances.length, 2);
     app.handlers.get('document:keydown')({ key: 'Escape' });

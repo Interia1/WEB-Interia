@@ -347,9 +347,9 @@ class PublicPagesTest extends TestCase
             $this->get($path)
                 ->assertOk()
                 ->assertSee('data-history-back', false)
-                ->assertSee('M19 12H5M12 5l-7 7 7 7', false)
+                ->assertSee('bi-arrow-90deg-left', false)
                 ->assertSee('data-history-forward', false)
-                ->assertSee('M5 12h14M12 5l7 7-7 7', false)
+                ->assertSee('bi-arrow-90deg-right', false)
                 ->assertSee('data-history-back-count', false)
                 ->assertSee('data-history-forward-count', false);
         }

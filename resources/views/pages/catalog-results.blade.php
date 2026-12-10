@@ -55,8 +55,8 @@
                                     : implode(' / ', $surchargeAmounts);
                             @endphp
                             <strong class="shop-product-surcharge">
-                                <span class="shop-surcharge-line">
-                                    @if ($label !== null)<span class="shop-surcharge-name" title="{{ $label }}">{{ $label }}{{ $amounts !== '' ? ':' : '' }}</span>@endif
+                                <span class="shop-surcharge-line" data-surcharge-tooltip tabindex="0" title="{{ $label }}{{ $label !== null && $amounts !== '' ? ': ' : '' }}{{ $amounts }}">
+                                    @if ($label !== null)<span class="shop-surcharge-name">{{ $label }}{{ $amounts !== '' ? ':' : '' }}</span>@endif
                                     @if ($amounts !== '')<span class="shop-surcharge-price">{{ $amounts }}</span>@endif
                                 </span>
                             </strong>
@@ -97,19 +97,52 @@
                     <span class="shop-product-availability {{ $product->availability === 'Skladom' ? 'shop-in-stock' : '' }}">{{ $product->availability }}</span>
                     <div class="shop-product-pricing">
                         <div class="shop-product-price">
-                            <strong>{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $product->currency }}</strong>
-                            <span class="shop-product-meta">bez DPH</span>
+                            <strong>{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $product->currency }}</strong> <span class="shop-product-meta">bez DPH</span>
                         </div>
-                        <div class="shop-product-price">
+                        <div class="shop-product-price shop-price-gross">
                             <strong>{{ number_format($product->priceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</strong>
                             <span class="shop-product-meta">s DPH</span>
                         </div>
-                        <span class="shop-product-meta shop-partner-price-label">Partnerská:</span>
-                        <span class="shop-product-meta">nedostupná<span class="visually-hidden"> bez DPH</span></span>
-                        <span class="shop-product-meta">nedostupná<span class="visually-hidden"> s DPH</span></span>
+                        <div class="shop-partner-pricing">
+                            <div class="shop-product-meta shop-partner-price-label">
+                                <span>Cena pre partnera:</span>
+                                @php $discountPercent = $product->previewPartnerDiscountPercent(); @endphp
+                                @if ($discountPercent !== null)
+                                    <span>Zľava: {{ rtrim(rtrim(number_format($discountPercent, 2, ',', ''), '0'), ',') }} %</span>
+                                @endif
+                            </div>
+                            <div class="shop-product-price"><strong>{{ number_format($product->previewPartnerPrice(), 2, ',', ' ') }} {{ $product->currency }}</strong> <span class="shop-product-meta">bez DPH</span></div>
+                            <div class="shop-product-price shop-price-gross">
+                                <strong>{{ number_format($product->previewPartnerPriceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</strong> <span class="shop-product-meta">s DPH</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <a class="shop-product-detail shop-icon-button" data-product-link href="{{ $productUrl }}" aria-label="Detail: {{ $product->name }}" title="Zobraziť detail"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <div class="shop-product-detail">
+                    <a class="btn btn-sm btn-outline-primary" data-product-link href="{{ $productUrl }}" aria-label="Detail: {{ $product->name }}" title="Zobraziť detail">Detail</a>
+                    @if ($groups = $product->visibleFileGroups())
+                        <details class="shop-product-files">
+                            <summary aria-label="Súbory: {{ $product->name }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></summary>
+                            <div class="shop-product-files-panel">
+                                @foreach ($groups as $key => $group)
+                                    <details name="product-files-{{ $product->id }}">
+                                        <summary>{{ \App\Models\Product::FILE_GROUPS[$key] }}</summary>
+                                        <ul>
+                                            @foreach ($group['files'] as $id => $file)
+                                                <li><a href="{{ $file['url'] ?? route('eshop.product.file', [$product, $key, $id], false) }}" target="_blank" rel="noopener noreferrer"
+                                                    @if (preg_match('/\.pdf$/i', $file['name'])) data-file-pdf
+                                                    @elseif (preg_match('/\.(?:png|jpe?g|webp|gif|avif|bmp|svg)$/i', $file['name'])) data-file-image
+                                                    @endif>{{ $file['name'] }}</a></li>
+                                            @endforeach
+                                        </ul>
+                                    </details>
+                                @endforeach
+                            </div>
+                        </details>
+                    @else
+                        <span class="shop-product-files-empty" role="img" aria-label="Bez príloh" title="Bez príloh"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                    @endif
+                </div>
             </li>
         @endforeach
     </ul>

@@ -53,7 +53,8 @@ start_search() {
       exit 1
     }
     log "Spustam lokalny Meilisearch."
-    nohup php scripts/codespaces-meilisearch.php serve "$binary" > /tmp/web-interia-meilisearch.log 2>&1 &
+    # Zamok patri iba startu, nie dlhodobo beziacemu procesu vyhladavania.
+    setsid php scripts/codespaces-meilisearch.php serve "$binary" 9>&- </dev/null > /tmp/web-interia-meilisearch.log 2>&1 &
     ready=0
     for i in $(seq 1 30); do
       if curl -fsS -o /dev/null http://127.0.0.1:7700/health 2>/dev/null; then
@@ -77,13 +78,15 @@ start_search || log "CHYBA: Vyhladavanie treba opravit pred ukladanim produktov.
 
 # --- 2) Laravel server ------------------------------------------------
 # Ukonci pripadny nespravny server na nasom porte (napr. python http.server).
-pkill -f "python3 -m http.server ${PORT}" >/dev/null 2>&1 || true
+while read -r pid; do
+  kill "$pid" || exit 1
+done < <(pgrep -u "$(id -u)" -fx "python3 -m http.server ${PORT}")
 
 if pgrep -f "php artisan serve --host=0.0.0.0 --port=${PORT}" >/dev/null 2>&1; then
   log "Laravel server uz bezi."
 else
   log "Spustam: php artisan serve --host=0.0.0.0 --port=${PORT}"
-  nohup php artisan serve --host=0.0.0.0 --port="${PORT}" >"${LOG_FILE}" 2>&1 &
+  setsid php artisan serve --host=0.0.0.0 --port="${PORT}" </dev/null >"${LOG_FILE}" 2>&1 &
   echo $! >"${PID_FILE}"
 fi
 
@@ -126,9 +129,13 @@ if [[ -z "$TOKEN" ]]; then
 fi
 
 # Auto-forward portu moze meskat - visibility skusame opakovane.
-for _ in $(seq 1 15); do
+for attempt in $(seq 1 15); do
   if GH_TOKEN="$TOKEN" gh codespace ports visibility -c "$CODESPACE_NAME" "${PORT}:public" >/dev/null 2>&1; then
     break
+  fi
+  if [[ "$attempt" == 15 ]]; then
+    log "CHYBA: Port ${PORT} sa nepodarilo nastavit na Public. Over viditelnost v paneli Ports."
+    exit 1
   fi
   sleep 2
 done

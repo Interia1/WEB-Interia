@@ -39,15 +39,11 @@
             <ul class="navbar-nav ms-auto gap-lg-2">
                 <li class="nav-item history-nav" aria-label="História prehliadania">
                     <button type="button" class="history-nav-button" data-history-back aria-label="Späť" title="Späť">
-                        <svg class="history-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M19 12H5M12 5l-7 7 7 7"></path>
-                        </svg>
+                        <i class="history-nav-arrow bi bi-arrow-90deg-left" aria-hidden="true"></i>
                         <span class="history-nav-count history-nav-count-back" data-history-back-count aria-hidden="true">–</span>
                     </button>
                     <button type="button" class="history-nav-button" data-history-forward aria-label="Ďalej" title="Ďalej">
-                        <svg class="history-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M5 12h14M12 5l7 7-7 7"></path>
-                        </svg>
+                        <i class="history-nav-arrow bi bi-arrow-90deg-right" aria-hidden="true"></i>
                         <span class="history-nav-count history-nav-count-forward" data-history-forward-count aria-hidden="true">–</span>
                     </button>
                 </li>

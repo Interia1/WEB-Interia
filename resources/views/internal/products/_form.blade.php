@@ -114,6 +114,26 @@
 
 @include('internal.products.parameters')
 
+<fieldset class="mt-4">
+    <legend class="h5">Súbory v katalógu</legend>
+    <p>Pre každú skupinu môžete nahrať súbory alebo pridať odkazy. Vypnutím zobrazenia sa súbory neodstránia.</p>
+    @foreach (\App\Models\Product::FILE_GROUPS as $key => $label)
+        @php $group = $product->file_groups[$key] ?? []; @endphp
+        <details class="border rounded p-2 mb-2">
+            <summary>{{ $label }} ({{ count($group['files'] ?? []) }})</summary>
+            <input type="hidden" name="attachments[{{ $key }}][visible]" value="0">
+            <label class="my-2"><input type="checkbox" name="attachments[{{ $key }}][visible]" value="1" @checked(old("attachments.$key.visible", $group['visible'] ?? false))> Zobraziť v katalógu</label>
+            @foreach ($group['files'] ?? [] as $id => $file)
+                <label class="d-block"><input type="checkbox" name="attachments[{{ $key }}][remove][]" value="{{ $id }}" @checked(in_array($id, old("attachments.$key.remove", []), true))> Odstrániť: {{ $file['name'] }}</label>
+            @endforeach
+            <label class="form-label mt-2" for="uploads-{{ $key }}">Nahrať súbory</label>
+            <input class="form-control" id="uploads-{{ $key }}" type="file" name="attachments[{{ $key }}][uploads][]" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.step,.stp,.stl,.obj,.ifc,.dwg,.dxf,.glb,.gltf,.zip">
+            <label class="form-label mt-2" for="links-{{ $key }}">Pridať odkazy (jedna adresa HTTP alebo HTTPS na riadok)</label>
+            <textarea class="form-control" id="links-{{ $key }}" name="attachments[{{ $key }}][links]" rows="2">{{ old("attachments.$key.links") }}</textarea>
+        </details>
+    @endforeach
+</fieldset>
+
 <div class="d-flex flex-wrap gap-2 mt-4">
     <button class="btn btn-primary" type="submit">Uložiť produkt</button>
     <a class="btn btn-outline-secondary" href="{{ route('internal.products.index') }}">Zrušiť</a>

@@ -396,6 +396,22 @@ Route::get('/eshop/katalog/{category}', function (string $category) {
     ]);
 })->name('eshop.catalog.category');
 
+Route::get('/eshop/produkt/{product:slug}/subory/{group}/{id}', function (Product $product, string $group, string $id) {
+    $file = $product->visibleFileGroups()[$group]['files'][$id] ?? null;
+    abort_unless(isset($file['path']), 404);
+    $disk = \Illuminate\Support\Facades\Storage::disk('local');
+    abort_unless($disk->exists($file['path']), 404);
+    $mime = $disk->mimeType($file['path']);
+    $inline = in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true);
+
+    return $disk->response($file['path'], $file['name'], [
+        'Content-Type' => $inline ? $mime : 'application/octet-stream',
+        'X-Content-Type-Options' => 'nosniff',
+        'Content-Security-Policy' => "sandbox; default-src 'none'",
+        'Cache-Control' => 'private, no-store',
+    ], $inline ? 'inline' : 'attachment');
+})->whereUuid('id')->name('eshop.product.file');
+
 Route::get('/eshop/produkt/{product:slug}', function (Product $product) {
     $relatedProducts = Product::query()
         ->where('category', $product->category)

@@ -14,6 +14,15 @@ class Product extends Model
 
     public const VAT_RATE_PERCENT = 23;
 
+    public const FILE_GROUPS = [
+        'docs' => 'Dokumentácia',
+        'assembly' => 'Montážny návod',
+        'safety' => 'Bezpečnostný list',
+        'model' => 'Model',
+    ];
+
+    protected $hidden = ['file_groups'];
+
     /** @use HasFactory<ProductFactory> */
     use HasFactory, Searchable;
 
@@ -51,6 +60,7 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
+            'file_groups' => 'array',
             'surcharge_net' => 'decimal:2',
             'minimum_order_quantity' => 'integer',
             'order_increment' => 'integer',
@@ -61,6 +71,28 @@ class Product extends Model
     public function priceWithVat(): float
     {
         return self::withVat((float) $this->price);
+    }
+
+    public function visibleFileGroups(): array
+    {
+        return array_filter($this->file_groups ?? [], fn ($group) => $group['visible'] && $group['files']);
+    }
+
+    public function previewPartnerPrice(): float
+    {
+        return round((float) $this->price * 0.9, 2);
+    }
+
+    public function previewPartnerPriceWithVat(): float
+    {
+        return self::withVat($this->previewPartnerPrice());
+    }
+
+    public function previewPartnerDiscountPercent(): ?float
+    {
+        $regular = $this->priceWithVat();
+
+        return $regular > 0 ? round(100 * ($regular - $this->previewPartnerPriceWithVat()) / $regular, 2) : null;
     }
 
     public function surchargeWithVat(): ?float

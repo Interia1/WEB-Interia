@@ -49,6 +49,9 @@ chmod +x start.sh
 
 ## Codespaces (PC aj mobil)
 
+Pri starte aj pripojeni sa aplikacia spusta automaticky. Ak sa stranka neotvori,
+start mozete zopakovat prikazom `bash .devcontainer/codespace-start.sh`.
+
 1. Spustite `./start.sh` v Codespace terminali.
 2. Otvorte URL portu `8000` z panelu Ports.
 3. Port `8000` musi byt `Public`.

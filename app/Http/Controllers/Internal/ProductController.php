@@ -7,6 +7,7 @@ use App\Models\CatalogCategory;
 use App\Models\Product;
 use App\Models\SurchargeType;
 use App\Services\ProductParameters;
+use App\Services\ProductFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,9 +73,10 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         $values = app(ProductParameters::class)->validate($data['category'], $request->input('parameters', []));
-        $product = DB::transaction(function () use ($data, $values) {
+        $product = DB::transaction(function () use ($data, $values, $request) {
             CatalogCategory::firstOrCreate(['slug' => $data['category']], ['name' => $data['category_label']]);
             $product = Product::create($data);
+            app(ProductFiles::class)->update($request, $product);
             $this->rememberSurchargeType($product);
             app(ProductParameters::class)->replace($product, $values);
 
@@ -94,9 +96,11 @@ class ProductController extends Controller
     {
         $data = $this->validated($request, $product);
         $values = app(ProductParameters::class)->validate($data['category'], $request->input('parameters', []));
-        DB::transaction(function () use ($product, $data, $values) {
+        DB::transaction(function () use ($product, $data, $values, $request) {
+            $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
             CatalogCategory::firstOrCreate(['slug' => $data['category']], ['name' => $data['category_label']]);
             $product->update($data);
+            app(ProductFiles::class)->update($request, $product);
             $this->rememberSurchargeType($product);
             app(ProductParameters::class)->replace($product, $values);
         });
@@ -106,7 +110,15 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        $product->delete();
+        DB::transaction(function () use ($product) {
+            $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            foreach ($product->file_groups ?? [] as $group) {
+                foreach (array_column($group['files'], 'path') as $path) {
+                    DB::afterCommit(fn () => ProductFiles::deleteUpload($path));
+                }
+            }
+            $product->delete();
+        });
 
         return redirect()->route('internal.products.index')->with('status', 'Produkt bol odstránený.');
     }

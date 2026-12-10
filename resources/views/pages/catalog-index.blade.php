@@ -78,6 +78,7 @@
 </section>
 <script src="/js/catalog-filters.js?v={{ filemtime(public_path('js/catalog-filters.js')) }}" defer></script>
 <script src="/js/product-name-wrap.js?v={{ filemtime(public_path('js/product-name-wrap.js')) }}" defer></script>
+<script src="/js/product-files.js?v={{ filemtime(public_path('js/product-files.js')) }}" defer></script>
 <script src="/js/catalog-return.js?v={{ filemtime(public_path('js/catalog-return.js')) }}" defer></script>
 <script src="/js/catalog-assortment.js?v={{ filemtime(public_path('js/catalog-assortment.js')) }}" defer></script>
 @endsection

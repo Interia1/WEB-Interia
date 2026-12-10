@@ -56,7 +56,7 @@ class CatalogController extends Controller
 
         $query = Product::query()
             ->with(['parameterValues.parameter'])
-            ->select(['id', 'slug', 'sku', 'minimum_order_quantity', 'sales_unit', 'order_increment', 'name', 'category', 'category_label', 'availability', 'price', 'surcharge_name', 'surcharge_net', 'currency', 'image_path']);
+            ->select(['id', 'slug', 'sku', 'minimum_order_quantity', 'sales_unit', 'order_increment', 'name', 'category', 'category_label', 'availability', 'price', 'surcharge_name', 'surcharge_net', 'currency', 'image_path', 'file_groups']);
         if ($category !== '') {
             $query->where('category', $category);
         }

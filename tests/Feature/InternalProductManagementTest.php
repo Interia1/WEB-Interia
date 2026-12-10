@@ -6,11 +6,55 @@ use App\Models\Product;
 use App\Models\CatalogCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class InternalProductManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_catalog_file_groups_support_uploads_links_hiding_and_removal(): void
+    {
+        Storage::fake('local');
+        $this->actingAs(User::factory()->contentManager()->create());
+        $product = Product::factory()->create();
+        $url = route('internal.products.update', $product);
+        $save = fn ($groups) => $this->put($url, ['attachments' => $groups] + $product->toArray());
+        $catalog = route('eshop.catalog.index');
+        $this->get($catalog)->assertSeeInOrder(['>Detail</a>', 'title="Bez príloh"'], false)->assertDontSee('class="shop-product-files"', false);
+        $link = 'https://example.org/list.pdf';
+        $save([
+            'docs' => ['visible' => '1', 'links' => $link."\nhttps://example.org/katalog", 'uploads' => [UploadedFile::fake()->createWithContent('navod.pdf', "%PDF-1.4\n%%EOF")]],
+            'model' => ['visible' => '1'],
+        ])->assertSessionHasNoErrors();
+        $files = $product->fresh()->file_groups['docs']['files'];
+        $id = array_key_first(array_filter($files, fn ($file) => isset($file['path'])));
+        $download = route('eshop.product.file', [$product, 'docs', $id], false);
+        $this->get($catalog)->assertSeeInOrder(['>Detail</a>', 'shop-product-files', '<summary>Dokumentácia</summary>', 'href="'.$link.'" target="_blank"', 'href="'.$download.'" target="_blank"'], false)
+            ->assertSeeInOrder(['data-file-pdf', '>list.pdf</a>', 'data-file-pdf', '>navod.pdf</a>'], false)
+            ->assertSee('href="https://example.org/katalog" target="_blank"', false)->assertDontSee('data-file-site', false)
+            ->assertDontSee('<summary>Model</summary>', false);
+        $this->get($download)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $save(['docs' => ['visible' => '0']])->assertSessionHasNoErrors();
+        $this->get($catalog)->assertSee('title="Bez príloh"', false)->assertDontSee($link)->assertDontSee('class="shop-product-files"', false);
+        $this->get($download)->assertNotFound();
+        $this->get(route('internal.products.edit', $product))->assertOk()->assertSee('navod.pdf');
+        $save(['docs' => ['visible' => '1', 'remove' => [$id]]])->assertSessionHasNoErrors();
+        $this->get($catalog)->assertSee($link)->assertDontSee('navod.pdf');
+        Storage::disk('local')->assertMissing($files[$id]['path']);
+    }
+
+    public function test_invalid_file_link_does_not_save_other_product_changes(): void
+    {
+        $product = Product::factory()->create();
+        $this->actingAs(User::factory()->contentManager()->create())
+            ->put(route('internal.products.update', $product), [
+                'name' => 'Neuložený názov',
+                'attachments' => ['docs' => ['visible' => 1, 'links' => 'javascript:alert(1)']],
+            ] + $product->toArray())->assertSessionHasErrors();
+        $this->assertSame($product->name, $product->fresh()->name);
+    }
 
     public function test_saved_surcharge_type_remains_available_for_other_products(): void
     {
@@ -46,7 +90,7 @@ class InternalProductManagementTest extends TestCase
         $this->put($edit, $data)->assertSessionHasNoErrors();
         $this->get(route('internal.products.edit', $product))->assertOk()->assertSee('value="50.00"', false);
         $this->get(route('eshop.catalog.index'))->assertOk()->assertSeeInOrder([
-            'title="Dovozný príplatok">Dovozný príplatok:</span>', '<span class="shop-surcharge-price">50,00 EUR bez DPH / 61,50 EUR s DPH</span>',
+            'title="Dovozný príplatok: 50,00 EUR bez DPH / 61,50 EUR s DPH"', '<span class="shop-surcharge-price">50,00 EUR bez DPH / 61,50 EUR s DPH</span>',
             'class="shop-cart-primary"', '10,00 EUR', '12,30 EUR',
         ], false);
         $this->post(route('eshop.cart.add', $product), ['quantity' => 2])->assertSessionHasNoErrors();

@@ -80,11 +80,12 @@ Kazdy produkt ma volitelny jedinecny kod tovaru (najviac 10 znakov), predajnu
 jednotku, minimalne a davkove objednavacie mnozstvo; spravca obsahu ich meni
 v sprave produktu. Mnozstvo musi byt nasobkom davky; davka sa vo verejnom
 katalogu nezobrazuje. Parameter **S príplatkom** ponuka pat dovodov a spolu
-s cenou bez DPH a s DPH sa v katalogu zobrazi cervenym. Existujucim
+s cenou bez DPH a s DPH sa v katalogu zobrazi jasne cervenym textom. Existujucim
 ukazkovym produktom migracia doplni testovacie kody a mnozstva, ostatnym
 ponecha kod prazdny a minimum 1 ks. Cena produktu sa zadava bez DPH; katalog
-a detail zobrazuju aj cenu s docasnou sadzbou 23 % DPH, zaokruhlenu na centy.
-Partnerska cena sa zatial neurcuje a v katalogu sa zobrazuje ako nedostupna.
+a detail zobrazuju zakladnu cenu bez DPH aj s docasnou sadzbou 23 % DPH,
+zaokruhlenu na centy. V katalogu pod nimi nasleduju ukazkove partnerske ceny
+v rovnakom poradi: bez DPH, potom s DPH.
 Kosik pouziva ceny bez DPH.
 
 V sprave produktu pod cenou je samostatna sekcia **Príplatok k produktu**.
@@ -94,9 +95,10 @@ zostane aj po odstraneni priplatku z produktu. Pri vybere druhu sa predvyplni
 posledna ulozena suma bez DPH v rovnakej mene. Sumu mozno prepisat bez zmeny
 ostatnych produktov; samotne otvorenie produktu jeho ulozenu cenu neprepise.
 Napriklad dovozny priplatok 50 EUR sa pri 23 % DPH zobrazi ako 61,50 EUR s DPH.
-Obe sumy sa zobrazia cervenym textom nad kosikom, ale nemenia cenu ani sucet kosika.
+Obe sumy sa zobrazia jasne cervenym textom bez tucneho pisma nad kosikom, ale nemenia cenu ani sucet kosika.
 Na pocitaci oznam siaha od lavej hrany kosika po pravu hranu dostupnosti.
-Skracuje sa iba popis; cely nazov sa zobrazi po prejdeni mysou. Sumy zostavaju citatelne.
+Skracuje sa iba popis; po prejdeni mysou nad priplatok alebo zamerani klavesnicou
+sa cely nazov aj obe sumy zobrazia v cervenej bubline. Sumy zostavaju citatelne aj v riadku.
 Vyplneny priplatok ma v tomto ozname prednost pred starsimi parametrami kategorie.
 Na odstranenie samostatneho priplatku vyprazdnite obe polia a ulozte produkt.
 V zozname sa kod zobrazuje pod dvoma riadkami nazvu vpravo, pred sekciou
@@ -122,6 +124,32 @@ priestore priplatok, nazov zostane vo svojom stlpci. Text sa zalamuje
 medzi slovami; na uzsej obrazovke sa moze zalomit aj skor. Zobrazia sa
 najviac dva riadky; cely nazov zostava dostupny v popise odkazu. Pri zapnutom
 JavaScripte sa zalomenie prisposobi sirke nazvu, aj po zmene velkosti okna.
+
+Tlacidlo **Detail** na konci riadka otvori produkt. V administracii produktu
+v casti **Súbory v katalógu** mozno pre kazdu skupinu nahrat viac suborov,
+pridat HTTP(S) odkazy (jeden na riadok) a zapnut **Zobraziť v katalógu**.
+Vypnutie skupiny jej obsah zachova. Ak je zapnuta aspon jedna neprazdna skupina,
+je sipka za detailom aktivna. Inak je siva, s popisom **Bez príloh**.
+Mysou, dotykom alebo klavesom Enter rozbalite
+sipku a potom skupinu. Priamo pod sipkou su hlavne skupiny. Subory vybranej
+skupiny maju samostatny oramovany panel vpravo; ak tam nie je dost miesta,
+otvori sa vlavo. Prvy subor je na urovni vybranej skupiny, dalsie su pod nim.
+Odkaz na subor sa otvori v novej karte alebo okne;
+formaty, ktore prehliadac nevie zobrazit, sa stiahnu.
+Pri prejdeni mysou na nazov obrazka alebo PDF sa otvori nahlad. Pri PDF
+prehliadac lokalne vykresli prvu stranu; klik na nazov otvori cely dokument.
+Ak zabezpecenie stranky nepovoli nacitanie externeho PDF alebo je dokument
+chraneny heslom, zostava dostupny povodny odkaz. Koliesko
+meni priblizenie, tahanie lavym tlacidlom posuva obrazok a stlacenie kolieska
+obnovi povodny pohlad. Klik na obrazok pripne nahlad aj po odchode mysi;
+klik mimo obrazka alebo Escape ho zatvori. Nahlady sa zobrazuju v strede
+obrazovky. Pri presune z odkazu na obrazok nahlad caka bez casoveho limitu.
+Po dosiahnuti obrazka sa nepripnuty nahlad zavrie hned pri opusteni samotneho
+obrazka, aj ked kurzor zostane v prazdnom okraji okna.
+Menu s vybranou skupinou zostava viditelne aj nad nahladom.
+Po odchode z nahladu zostane rozbalene az do kliknutia mimo menu, stlacenia
+Escape alebo vyberu ineho menu.
+Webove odkazy nemaju nahlad; kliknutim sa otvoria v novej karte.
 
 Prihlaseni pouzivatelia si mozu ukladat oblubene produkty a vytvarat pomenovane
 kosiky. Tlacidlo **Do kosika** pridava do predvoleneho kosika; prejdenim mysou

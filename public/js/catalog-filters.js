@@ -1,6 +1,23 @@
 (() => {
     const catalog = document.querySelector('[data-live-catalog]');
-    if (!catalog) return;
+    const surchargeSelector = '[data-surcharge-tooltip][title]';
+    const createTooltip = element => new window.bootstrap.Tooltip(element, {
+        container: 'body',
+        customClass: element.hasAttribute('data-surcharge-tooltip') ? 'shop-tooltip shop-tooltip-surcharge' : 'shop-tooltip',
+        placement: 'top',
+        trigger: 'hover focus',
+        delay: { show: 200, hide: 0 },
+        html: false,
+    });
+    if (!catalog) {
+        if (window.bootstrap?.Tooltip) {
+            const tips = Array.from(document.querySelectorAll(surchargeSelector), createTooltip);
+            const hide = () => tips.forEach(tip => tip.hide());
+            window.addEventListener('scroll', hide, true);
+            document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+        }
+        return;
+    }
     const form = catalog.querySelector('[data-catalog-form]');
     const results = catalog.querySelector('[data-catalog-results]');
     const facets = catalog.querySelector('[data-catalog-facets]');
@@ -36,15 +53,8 @@
     };
     const initTooltips = () => {
         if (!window.bootstrap?.Tooltip) return;
-        catalog.querySelectorAll('a[title], button[title]').forEach(element => {
-            tooltips.push(new window.bootstrap.Tooltip(element, {
-                container: 'body',
-                customClass: 'shop-tooltip',
-                placement: 'top',
-                trigger: 'hover focus',
-                delay: { show: 200, hide: 0 },
-                html: false,
-            }));
+        catalog.querySelectorAll(`a[title], button[title], ${surchargeSelector}`).forEach(element => {
+            tooltips.push(createTooltip(element));
         });
     };
 
