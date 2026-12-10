@@ -131,7 +131,8 @@ pridat HTTP(S) odkazy (jeden na riadok) a zapnut **Zobraziť v katalógu**.
 Vypnutie skupiny jej obsah zachova. Ak je zapnuta aspon jedna neprazdna skupina,
 je sipka za detailom aktivna. Inak je siva, s popisom **Bez príloh**.
 Mysou, dotykom alebo klavesom Enter rozbalite
-sipku a potom skupinu. Priamo pod sipkou su hlavne skupiny. Subory vybranej
+sipku a potom skupinu. Otvorenu sipku spaja kratka zvisla ciara s panelom
+hlavnych skupin, aby bolo jasne, ku ktoremu produktu patri. Subory vybranej
 skupiny maju samostatny oramovany panel vpravo; ak tam nie je dost miesta,
 otvori sa vlavo. Prvy subor je na urovni vybranej skupiny, dalsie su pod nim.
 Odkaz na subor sa otvori v novej karte alebo okne;

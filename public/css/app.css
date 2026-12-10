@@ -1315,6 +1315,8 @@ body:has(.shop-catalog) {
 
 .shop-product-files {
     position: relative;
+    --files-connector-gap: 0.375rem;
+    --files-panel-border: #7fb1ee;
 }
 
 .shop-product-files > summary,
@@ -1334,14 +1336,27 @@ body:has(.shop-catalog) {
     display: none;
 }
 
-.shop-product-files[open] > summary i {
-    transform: rotate(90deg);
+.shop-product-files > summary svg {
+    width: 1em;
+    height: 1em;
+    transform: rotate(-90deg);
+}
+
+.shop-product-files[open] > summary svg {
+    transform: none;
+}
+
+.shop-product-files[open] > summary::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% + 0.1875em) 0 calc(-1 * var(--files-connector-gap));
+    background: linear-gradient(var(--files-panel-border), var(--files-panel-border)) center / 1px 100% no-repeat;
 }
 
 .shop-product-files-panel {
     position: absolute;
     z-index: 35;
-    top: 100%;
+    top: calc(100% + var(--files-connector-gap));
     left: 50%;
     transform: translateX(clamp(calc(0.5rem - var(--files-center, 50vw)), -50%, calc(100vw - var(--files-center, 50vw) - 100% - 0.5rem)));
     box-sizing: border-box;
@@ -1350,7 +1365,7 @@ body:has(.shop-catalog) {
     padding: 0.375rem;
     color: #1658c1;
     background: #edf5ff;
-    border: 1px solid #7fb1ee;
+    border: 1px solid var(--files-panel-border);
     border-radius: 0.375rem;
     box-shadow: 0 0.25rem 0.75rem #16468430;
 }

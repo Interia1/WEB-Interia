@@ -122,7 +122,9 @@
                     <a class="btn btn-sm btn-outline-primary" data-product-link href="{{ $productUrl }}" aria-label="Detail: {{ $product->name }}" title="Zobraziť detail">Detail</a>
                     @if ($groups = $product->visibleFileGroups())
                         <details class="shop-product-files">
-                            <summary aria-label="Súbory: {{ $product->name }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></summary>
+                            <summary aria-label="Súbory: {{ $product->name }}">
+                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5l6 6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </summary>
                             <div class="shop-product-files-panel">
                                 @foreach ($groups as $key => $group)
                                     <details name="product-files-{{ $product->id }}">
