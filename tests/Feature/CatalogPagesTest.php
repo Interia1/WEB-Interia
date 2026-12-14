@@ -112,6 +112,7 @@ class CatalogPagesTest extends TestCase
             ->assertSee('Skladom')
             ->assertSee('src="'.asset($product->image_path).'"', false)
             ->assertSee('href="'.e(route('eshop.product.show', ['product' => $product->slug, 'return_to' => route('eshop.catalog.index', [], false).'#catalog-product-'.$product->id], false)).'"', false)
+            ->assertSee('title="Zobraziť detail">Detail</a>', false)
             ->assertDontSee('class="card h-100 shadow-sm"', false)
             ->assertDontSee($product->short_description);
     }

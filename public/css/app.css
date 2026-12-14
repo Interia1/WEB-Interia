@@ -1310,7 +1310,16 @@ body:has(.shop-catalog) {
     display: flex;
     align-items: center;
     justify-self: end;
-    gap: 0.25rem;
+    gap: 0.5rem;
+}
+
+.shop-product-detail > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    padding: 0.3rem 0.15rem;
+    line-height: 1.2;
 }
 
 .shop-product-files {
@@ -1326,10 +1335,12 @@ body:has(.shop-catalog) {
     min-width: 1.5rem;
     min-height: 2rem;
     color: var(--bs-primary);
+    font-size: 1.25rem;
 }
 
 .shop-product-files-empty {
     color: var(--bs-secondary-color, #6c757d);
+    text-shadow: 0.3px 0 currentColor;
 }
 
 .shop-product-files > summary::-webkit-details-marker {
@@ -1340,6 +1351,7 @@ body:has(.shop-catalog) {
     width: 1em;
     height: 1em;
     transform: rotate(-90deg);
+    stroke-width: 1.7;
 }
 
 .shop-product-files[open] > summary svg {
@@ -1551,6 +1563,7 @@ body:has(.shop-catalog) {
 
     .shop-product-detail {
         grid-column: 7;
+        margin-left: 0.75rem;
     }
 
     .shop-product-info {

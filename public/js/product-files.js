@@ -31,7 +31,10 @@
         const summary = event.target.closest('.shop-product-files summary');
         if (!summary || summary.contains(event.relatedTarget)) return;
         const menu = summary.closest('.shop-product-files');
-        if (active !== menu) close();
+        if (active !== menu) {
+            if (!pinned) hide();
+            close();
+        }
         active = menu;
         const details = summary.parentElement;
         if (details !== menu) {
@@ -41,15 +44,16 @@
     });
 
     document.addEventListener('pointerout', event => {
-        if (event.pointerType === 'mouse' && active?.contains(event.target) && !active.hasAttribute('data-preview-menu')
-            && !active.contains(event.relatedTarget) && !active.contains(document.activeElement)) close();
+        if (event.pointerType !== 'mouse' || !active?.contains(event.target)) return;
+        if (!active.contains(event.relatedTarget) && !viewer.contains(event.relatedTarget)) {
+            if (!pinned) hide();
+            if (!active.contains(document.activeElement)) close();
+        }
     });
 
     document.addEventListener('click', event => {
-        if (source && !source.contains(event.target)) {
-            if (!image.contains(event.target)) hide();
-            return;
-        }
+        if (viewer.contains(event.target)) return;
+        if (source && !source.contains(event.target)) hide();
         const menu = event.target.closest('.shop-product-files');
         if (menu !== active) close();
         active = menu;
@@ -76,7 +80,7 @@
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     viewer.append(image, status);
-    let source, pinned, drag, moved, scale, x, y, reachedImage;
+    let source, pinned, drag, moved, scale, x, y;
     let pdfTask, revision = 0;
     const releasePdf = () => {
         revision++;
@@ -125,13 +129,12 @@
         releasePdf();
         viewer.remove();
         image.removeAttribute('src');
+        if (source) delete source.closest('.shop-product-files').dataset.previewMenu;
         source = drag = null;
         pinned = false;
-        reachedImage = false;
     };
     image.addEventListener('load', () => {
         status.textContent = '';
-        if (image.matches(':hover')) reachedImage = true;
     });
     image.addEventListener('error', () => {
         if (source && image.hasAttribute('src')) status.textContent = 'Obrázok sa nepodarilo načítať.';
@@ -156,11 +159,13 @@
         document.body.append(viewer);
     });
 
-    image.addEventListener('pointerenter', () => {
-        if (image.naturalWidth) reachedImage = true;
-    });
-    image.addEventListener('pointerleave', () => {
-        if (reachedImage && !pinned && !drag) hide();
+    const leaveViewer = target => {
+        if (pinned || drag) return;
+        hide();
+        if (active && !active.contains(target) && !active.contains(document.activeElement)) close();
+    };
+    viewer.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'mouse') leaveViewer(event.relatedTarget);
     });
     viewer.addEventListener('wheel', event => {
         event.preventDefault();
@@ -177,10 +182,12 @@
         if (event.button === 1) {
             event.preventDefault();
             reset();
-        } else if (event.button === 0 && event.target === image) {
+        } else if (event.button === 0) {
             moved = false;
-            drag = { id: event.pointerId, left: event.clientX - x, top: event.clientY - y };
-            image.setPointerCapture(event.pointerId);
+            if (event.target === image) {
+                drag = { id: event.pointerId, left: event.clientX - x, top: event.clientY - y };
+                image.setPointerCapture(event.pointerId);
+            }
         }
     });
     image.addEventListener('pointermove', event => {
@@ -193,8 +200,9 @@
     image.addEventListener('pointerup', event => {
         if (event.pointerId !== drag?.id) return;
         drag = null;
-        if (!pinned && document.elementFromPoint(event.clientX, event.clientY) !== image) hide();
+        const target = document.elementFromPoint(event.clientX, event.clientY);
+        if (!viewer.contains(target)) leaveViewer(target);
     });
     image.addEventListener('lostpointercapture', () => { drag = null; });
-    image.addEventListener('click', () => { if (!moved) pinned = true; });
+    viewer.addEventListener('click', () => { if (!moved) pinned = true; });
 })();
