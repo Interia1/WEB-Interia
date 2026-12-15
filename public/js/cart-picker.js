@@ -2,6 +2,7 @@
     let cartQueue = Promise.resolve();
     const noticeTimers = new WeakMap();
     const pendingQuantities = new WeakMap();
+    const pendingAdjustments = new WeakMap();
     const quantityDigits = value => /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(value)
         ? value.replace(/[ \u00a0\u202f]/g, '') : value;
     let heldAdjustment;
@@ -42,7 +43,44 @@
         }
     };
 
-    const syncPicker = (picker, updated, submitted = null) => {
+    const renderAdjustments = (input, control, completed = null) => {
+        const state = pendingAdjustments.get(input);
+        if (!state) return;
+        if (quantityDigits(input.value) !== state.display || pendingQuantities.has(input)) state.render = false;
+        if (completed) state.operations = state.operations.filter(operation => operation !== completed);
+        let quantity = Number(input.dataset.savedQuantity);
+        const minimum = Number(control.dataset.minimum);
+        const increment = Number(control.dataset.increment);
+        for (const operation of state.operations) {
+            quantity = operation.change === 'increase'
+                ? Math.min(100000, Math.max((Math.floor(quantity / increment) + 1) * increment, minimum))
+                : (quantity <= minimum ? 0 : Math.max(Math.floor((quantity - 1) / increment) * increment, minimum));
+        }
+        if (state.render) {
+            state.display = String(quantity);
+            input.value = state.display.replace(/\B(?=(\d{3})+$)/g, ' ');
+            control.querySelector('.shop-cart-adjust[value="decrease"]').disabled = quantity === 0;
+            control.querySelector('.shop-cart-adjust[value="increase"]').disabled = quantity > 100000 - increment;
+        }
+        if (!state.operations.length) pendingAdjustments.delete(input);
+    };
+
+    const startAdjustment = button => {
+        if (!button.matches('.shop-cart-adjust')) return null;
+        const control = button.closest('[data-cart-key]');
+        const input = control.querySelector('.shop-cart-quantity');
+        let state = pendingAdjustments.get(input);
+        if (!state) {
+            state = { display: input.dataset.savedQuantity, operations: [], render: true };
+            pendingAdjustments.set(input, state);
+        }
+        const operation = { change: button.value, input, control, state };
+        state.operations.push(operation);
+        renderAdjustments(input, control);
+        return operation;
+    };
+
+    const syncPicker = (picker, updated, submitted = null, adjustment = null) => {
         const controls = [...picker.querySelectorAll('[data-cart-key]')];
         const updatedControls = new Map([...updated.querySelectorAll('[data-cart-key]')].map(control => [control.dataset.cartKey, control]));
         if (controls.length !== updatedControls.size || controls.some(control => !updatedControls.has(control.dataset.cartKey))) {
@@ -56,15 +94,18 @@
             const unchanged = !pending && quantityDigits(input.value) === input.dataset.savedQuantity;
             const submittedValue = submitted?.cartKey === control.dataset.cartKey
                 && pending === submitted && quantityDigits(input.value) === submitted.digits;
-            if (unchanged || submittedValue) input.value = freshInput.value;
+            if ((unchanged || submittedValue) && !pendingAdjustments.has(input)) input.value = freshInput.value;
             if (pending && pending === submitted) pendingQuantities.delete(input);
             input.dataset.savedQuantity = freshInput.dataset.savedQuantity;
             control.dataset.cartHasProduct = fresh.dataset.cartHasProduct;
+            control.dataset.minimum = fresh.dataset.minimum;
+            control.dataset.increment = fresh.dataset.increment;
             input.setAttribute('aria-label', freshInput.getAttribute('aria-label'));
             control.querySelectorAll('.shop-cart-adjust').forEach(button => {
                 const freshButton = fresh.querySelector(`.shop-cart-adjust[value="${button.value}"]`);
                 button.disabled = freshButton.disabled;
             });
+            renderAdjustments(input, control, adjustment?.input === input ? adjustment : null);
         });
         const updateLabel = (current, fresh) => {
             if (current && fresh) current.setAttribute('aria-label', fresh.getAttribute('aria-label'));
@@ -111,7 +152,7 @@
         current.replaceWith(updated);
     };
 
-    const queueProductUpdate = (form, action, body, submitted = null, shouldRun = () => true) => {
+    const queueProductUpdate = (form, action, body, submitted = null, shouldRun = () => true, adjustment = null) => {
         const row = form.closest('.shop-product-row');
         cartQueue = cartQueue.then(async () => {
             if (!shouldRun()) return false;
@@ -132,13 +173,17 @@
                 const currentPicker = document.getElementById(`catalog-product-${data.product_id}`)?.querySelector('[data-cart-picker]');
                 syncHeader(header);
                 if (currentPicker) {
-                    syncPicker(currentPicker, freshPicker, submitted);
-                    showNotice(currentPicker, data.message);
+                    syncPicker(currentPicker, freshPicker, submitted, adjustment);
+                    showNotice(currentPicker, adjustment?.state.error || data.message, Boolean(adjustment?.state.error));
                 }
                 return true;
             } catch (error) {
                 if (submitted && pendingQuantities.get(submitted.input) === submitted) pendingQuantities.delete(submitted.input);
                 const message = error.message || 'Košík sa nepodarilo upraviť. Skúste to znova.';
+                if (adjustment) {
+                    adjustment.state.error = message;
+                    renderAdjustments(adjustment.input, adjustment.control, adjustment);
+                }
                 const currentPicker = document.getElementById(row.id)?.querySelector('[data-cart-picker]');
                 if (currentPicker) {
                     showNotice(currentPicker, message, true);
@@ -244,7 +289,8 @@
         if (submitter.name) body.append(submitter.name, submitter.value);
         const action = submitter.hasAttribute('formaction') ? submitter.getAttribute('formaction') : form.action;
 
-        queueProductUpdate(form, action, body);
+        const adjustment = startAdjustment(submitter);
+        queueProductUpdate(form, action, body, null, () => true, adjustment);
     });
 
     document.addEventListener('focusin', event => {

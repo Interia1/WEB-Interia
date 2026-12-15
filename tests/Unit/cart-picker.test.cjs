@@ -240,7 +240,7 @@ function setupCartRequests() {
         const minus = makeButton('decrease', quantity === 0);
         const plus = makeButton('increase', quantity === 100000);
         return {
-            dataset: { cartKey: key, cartHasProduct: String(quantity > 0) },
+            dataset: { cartKey: key, cartHasProduct: String(quantity > 0), minimum: '1', increment: '1' },
             badge,
             minus,
             plus,
@@ -282,12 +282,12 @@ function setupCartRequests() {
         closest() { return row; },
         querySelector() { return picker.primary; },
     };
-    const submitter = {
-        name: 'change',
-        value: 'increase',
-        hasAttribute(name) { return name === 'formaction'; },
-        getAttribute() { return '/adjust?cart_id=7'; },
-    };
+    const submitter = picker.controls.find(control => control.dataset.cartKey === '7').plus;
+    submitter.name = 'change';
+    submitter.hasAttribute = name => name === 'formaction';
+    submitter.getAttribute = () => '/adjust?cart_id=7';
+    submitter.matches = selector => selector === '.shop-cart-adjust';
+    submitter.closest = () => picker.controls.find(control => control.dataset.cartKey === '7');
     const adjustment = {
         name: 'change',
         value: 'increase',
@@ -344,7 +344,7 @@ function setupCartRequests() {
         timers.delete(timer[0]);
         timer[1].callback();
     };
-    return { handlers, pending, picker, notice, header, headerError, makeHeader, makePicker, submit, adjustment, timers, fireTimer };
+    return { handlers, pending, picker, notice, header, headerError, makeHeader, makePicker, submit, submitter, adjustment, timers, fireTimer };
 }
 
 test('holding an adjustment repeats only after each response and stops on release', async () => {
@@ -431,6 +431,7 @@ test('cart updates are queued and update counts without replacing the open picke
     const app = setupCartRequests();
     app.submit();
     app.submit();
+    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '2');
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(app.pending.length, 1);
     assert.equal(app.pending[0].url, '/adjust?cart_id=7');
@@ -441,7 +442,7 @@ test('cart updates are queued and update counts without replacing the open picke
     }) });
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(app.pending.length, 2);
-    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '3');
+    assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '4');
     assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').dataset.cartHasProduct, 'true');
     assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').minus.disabled, false);
     assert.equal(app.notice.textContent, 'Upravené');
@@ -453,6 +454,72 @@ test('cart updates are queued and update counts without replacing the open picke
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(app.picker.controls.find(control => control.dataset.cartKey === '7').badge.value, '4');
     assert.equal(app.header.toggle.innerHTML, '2');
+});
+
+test('optimistic adjustments respect minimum, increment and failed requests', async () => {
+    const app = setupCartRequests();
+    const control = app.picker.controls.find(item => item.dataset.cartKey === '7');
+    control.dataset.minimum = '12';
+    control.dataset.increment = '6';
+    app.submit();
+    app.submit();
+    assert.equal(control.badge.value, '18');
+    assert.equal(control.minus.disabled, false);
+    await new Promise(resolve => setImmediate(resolve));
+    app.pending[0].resolve({ ok: false, json: async () => ({ message: 'Chyba' }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(control.badge.value, '12');
+    assert.equal(app.notice.textContent, 'Chyba');
+    app.pending[1].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 12 }), header: app.makeHeader(1), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(control.badge.value, '12');
+    assert.equal(control.badge.dataset.savedQuantity, '12');
+    assert.equal(app.notice.textContent, 'Chyba');
+    assert.equal(app.notice.role, 'alert');
+});
+
+test('opposite rapid adjustments immediately update quantity and button limits', async () => {
+    const app = setupCartRequests();
+    const control = app.picker.controls.find(item => item.dataset.cartKey === '7');
+    app.submit();
+    app.submitter.value = 'decrease';
+    app.submit();
+    assert.equal(control.badge.value, '0');
+    assert.equal(control.minus.disabled, true);
+    await new Promise(resolve => setImmediate(resolve));
+    app.pending[0].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 1 }), header: app.makeHeader(1), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(control.badge.value, '0');
+    assert.equal(control.minus.disabled, true);
+    app.pending[1].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 0 }), header: app.makeHeader(2), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(control.badge.dataset.savedQuantity, '0');
+});
+
+test('pending adjustment does not overwrite a later typed quantity', async () => {
+    const app = setupCartRequests();
+    const input = app.picker.controls.find(control => control.dataset.cartKey === '7').badge;
+    app.submit();
+    input.value = '15';
+    app.handlers.change({ target: input });
+    await new Promise(resolve => setImmediate(resolve));
+    app.pending[0].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 1 }), header: app.makeHeader(1), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(input.value, '15');
+    app.pending[1].resolve({ ok: true, json: async () => ({
+        product_id: 1, results: app.makePicker({ default: 0, 7: 15 }), header: app.makeHeader(2), message: 'Upravené',
+    }) });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(input.value, '15');
+    assert.equal(input.dataset.savedQuantity, '15');
 });
 
 test('cart quantity indicator follows confirmed quantity including removal', async () => {
