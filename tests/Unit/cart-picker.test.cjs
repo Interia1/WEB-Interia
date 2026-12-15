@@ -18,9 +18,11 @@ test('the green border and arrow point to the cart dropdown control', () => {
     assert.match(styles, /\.shop-cart-choices\[open\]::after\s*\{[^}]*border-bottom:\s*6px solid #fff;/);
 });
 
-test('hovered or focused cart options have bold, underlined text', () => {
-    assert.match(styles, /\.shop-cart-option:hover,\s*\.shop-cart-option:focus-within\s*\{\s*background:\s*#bdd9fa;/);
-    assert.match(styles, /\.shop-cart-option:hover \.shop-cart-option-add,\s*\.shop-cart-option:focus-within \.shop-cart-option-add\s*\{\s*font-weight:\s*700;\s*text-decoration:\s*underline;\s*text-decoration-thickness:\s*2px;/);
+test('cart options highlight the entire row on hover or keyboard focus, regardless of quantity', () => {
+    assert.doesNotMatch(styles, /\.shop-cart-quantity-controls\[data-cart-has-product="true"\](?:\s*\+ \.shop-cart-option-add)?\s*\{/);
+    assert.match(styles, /\.shop-cart-option:hover,\s*\.shop-cart-option:has\(:focus-visible\)\s*\{\s*background:\s*#d3efdc;/);
+    assert.match(styles, /\.shop-cart-option:hover \.shop-cart-quantity-controls,\s*\.shop-cart-option:has\(:focus-visible\) \.shop-cart-quantity-controls,\s*\.shop-cart-option:hover \.shop-cart-quantity,\s*\.shop-cart-option:has\(:focus-visible\) \.shop-cart-quantity\s*\{\s*background:\s*transparent;/);
+    assert.match(styles, /\.shop-cart-option:hover \.shop-cart-option-add,\s*\.shop-cart-option:has\(:focus-visible\) \.shop-cart-option-add\s*\{\s*font-weight:\s*700;\s*text-decoration:\s*underline;\s*text-decoration-thickness:\s*2px;/);
 });
 
 test('header cart choices use the product cart colors and distinguish the default', () => {
@@ -453,7 +455,7 @@ test('cart updates are queued and update counts without replacing the open picke
     assert.equal(app.header.toggle.innerHTML, '2');
 });
 
-test('cart highlight follows confirmed quantity including removal', async () => {
+test('cart quantity indicator follows confirmed quantity including removal', async () => {
     const app = setupCartRequests();
     const control = app.picker.controls.find(item => item.dataset.cartKey === '7');
     app.submit();

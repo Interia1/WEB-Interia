@@ -2057,26 +2057,10 @@ body:has(.shop-catalog) {
     background: #fff;
 }
 
-.shop-cart-option .shop-cart-quantity-controls[data-cart-has-product="true"] {
-    background: #e6f5eb;
-    color: #155d36;
-}
-
-.shop-cart-option .shop-cart-quantity-controls[data-cart-has-product="true"] + .shop-cart-option-add {
-    background: #d3efdc;
-    color: #155d36;
-    font-weight: 700;
-}
-
 .shop-cart-option .shop-cart-quantity-controls[data-cart-has-product="true"] + .shop-cart-option-add::before {
     content: "✓";
     flex-shrink: 0;
     margin-right: 0.4rem;
-}
-
-.shop-cart-option:hover .shop-cart-quantity-controls[data-cart-has-product="true"] + .shop-cart-option-add,
-.shop-cart-option:focus-within .shop-cart-quantity-controls[data-cart-has-product="true"] + .shop-cart-option-add {
-    background: #b6e3c4;
 }
 
 .shop-cart-option button:focus-visible {
@@ -2099,12 +2083,24 @@ body:has(.shop-catalog) {
 }
 
 .shop-cart-option:hover,
-.shop-cart-option:focus-within {
-    background: #bdd9fa;
+.shop-cart-option:has(:focus-visible) {
+    background: #d3efdc;
+}
+
+.shop-cart-option:hover .shop-cart-quantity-controls,
+.shop-cart-option:has(:focus-visible) .shop-cart-quantity-controls,
+.shop-cart-option:hover .shop-cart-quantity,
+.shop-cart-option:has(:focus-visible) .shop-cart-quantity {
+    background: transparent;
+}
+
+.shop-cart-option .shop-cart-adjust:hover,
+.shop-cart-option .shop-cart-adjust:focus-visible {
+    background: #b6e3c4;
 }
 
 .shop-cart-option:hover .shop-cart-option-add,
-.shop-cart-option:focus-within .shop-cart-option-add {
+.shop-cart-option:has(:focus-visible) .shop-cart-option-add {
     font-weight: 700;
     text-decoration: underline;
     text-decoration-thickness: 2px;
