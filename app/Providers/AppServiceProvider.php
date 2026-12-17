@@ -39,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::define('access-internal', fn (User $user): bool => $user->isInternal());
+        Gate::define('view-partner-prices', fn (User $user): bool => $user->role === UserRole::Partner);
         Gate::define('manage-products', fn (User $user): bool => $user->isInternal());
         Gate::define('manage-catalog', fn (User $user): bool => $user->role === UserRole::Administrator);
         Gate::define('manage-users', fn (User $user): bool => $user->role === UserRole::Administrator);

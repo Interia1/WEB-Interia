@@ -34,15 +34,17 @@
                 @else
                     <a class="shop-product-favorite" href="{{ route('login', [], false) }}" aria-label="Prihláste sa pre pridanie do obľúbených: {{ $product->name }}" title="Prihláste sa pre obľúbené"><i class="bi bi-star" aria-hidden="true"></i></a>
                 @endauth
-                <div class="shop-product-image">
-                    @if ($product->image_path)
+                @if ($product->image_path)
+                    <a class="shop-product-image" data-product-image href="{{ asset($product->image_path) }}" aria-label="Zväčšiť obrázok: {{ $product->name }}">
                         <img src="{{ asset($product->image_path) }}" alt="" width="48" height="48" loading="lazy">
-                    @else
+                    </a>
+                @else
+                    <div class="shop-product-image">
                         <i class="bi bi-box-seam" aria-hidden="true"></i>
-                    @endif
-                </div>
+                    </div>
+                @endif
                 <div class="shop-product-info">
-                    <h2 class="shop-product-name"><a data-product-link href="{{ $productUrl }}" title="{{ $product->name }}" aria-label="{{ $product->name }}">@foreach ($productNameLines as $line)@if (! $loop->first)<br aria-hidden="true">@endif{{ $line }}@endforeach</a></h2>
+                    <h2 class="shop-product-name"><a data-product-link href="{{ $productUrl }}" aria-label="{{ $product->name }}">@foreach ($productNameLines as $line)@if (! $loop->first)<br aria-hidden="true">@endif{{ $line }}@endforeach</a></h2>
                     <span class="shop-product-meta shop-product-code"><span class="shop-product-code-value" title="{{ $product->sku ?: 'neuvedený' }}">{{ $product->sku ?: 'neuvedený' }}</span></span>
                 </div>
                 <div class="shop-product-details">
@@ -103,6 +105,7 @@
                             <strong>{{ number_format($product->priceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</strong>
                             <span class="shop-product-meta">s DPH</span>
                         </div>
+                        @can('view-partner-prices')
                         <div class="shop-partner-pricing">
                             <div class="shop-product-meta shop-partner-price-label">
                                 <span>Cena pre partnera:</span>
@@ -116,6 +119,7 @@
                                 <strong>{{ number_format($product->previewPartnerPriceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</strong> <span class="shop-product-meta">s DPH</span>
                             </div>
                         </div>
+                        @endcan
                     </div>
                 </div>
                 <div class="shop-product-detail">

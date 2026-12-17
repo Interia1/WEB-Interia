@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -65,11 +66,24 @@ class UserController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, ?User $user = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user)],
             'role' => ['required', Rule::enum(UserRole::class)],
+            'is_intermediary' => ['sometimes', 'boolean'],
+            'intermediary_terms' => ['nullable', 'string', 'max:4000'],
+            'intermediary_reward' => ['nullable', 'string', 'max:4000'],
+            'allows_cutting_configurator' => ['sometimes', 'boolean'],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
         ]);
+
+        $role = $user && $request->user()->is($user) ? $user->role : UserRole::from($data['role']);
+        $data['is_intermediary'] = $request->boolean('is_intermediary');
+        if ($data['is_intermediary'] && $role->isInternal()) {
+            throw ValidationException::withMessages(['is_intermediary' => 'Sprostredkovanie možno povoliť iba zákazníkovi alebo partnerovi.']);
+        }
+        $data['allows_cutting_configurator'] = $data['is_intermediary'] && $request->boolean('allows_cutting_configurator');
+
+        return $data;
     }
 }

@@ -84,9 +84,19 @@ s cenou bez DPH a s DPH sa v katalogu zobrazi jasne cervenym textom. Existujucim
 ukazkovym produktom migracia doplni testovacie kody a mnozstva, ostatnym
 ponecha kod prazdny a minimum 1 ks. Cena produktu sa zadava bez DPH; katalog
 a detail zobrazuju zakladnu cenu bez DPH aj s docasnou sadzbou 23 % DPH,
-zaokruhlenu na centy. V katalogu pod nimi nasleduju ukazkove partnerske ceny
-v rovnakom poradi: bez DPH, potom s DPH.
-Kosik pouziva ceny bez DPH.
+zaokruhlenu na centy. Iba prihlaseny ucet s rolou Partner vidi aj ukazkove
+partnerske ceny bez DPH a s DPH. Ostatni vidia v strede vysky riadka iba zakladne ceny.
+Kosik pouziva ceny bez DPH podla nakupnej roly. Partner nakupuje za partnersku
+jednotkovu cenu (10 % zlava, zaokruhlenie na cent pred nasobenim mnozstvom).
+Host a bezny zakaznik nakupuju za zakladnu cenu. Sprostredkovanie cenu nemeni.
+
+Lokalne modely: host bez prihlasenia, zakaznik `zakaznik@interia.test`,
+nakupny partner `partner1@interia.test` a sprostredkovatel `sprostredkovatel@interia.test`.
+Nove partnerske ucty doplni `php artisan db:seed --class=DemoPartnerAccountsSeeder`
+po migracii bez prepisania existujucich uctov. Heslo nastavi administrator
+v sprave pouzivatelov. Tam moze zakaznikovi aj partnerovi povolit
+sprostredkovanie a zapisat podmienky, odmenu a povolenie konfiguratora porezu.
+Ide o evidenciu dohody, nie o vypocet provizie alebo spustenie konfiguratora.
 
 V sprave produktu pod cenou je samostatna sekcia **Príplatok k produktu**.
 Vyberte alebo napiste druh a zadajte pevnu sumu bez DPH v mene produktu.

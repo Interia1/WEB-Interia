@@ -1243,6 +1243,10 @@ body:has(.shop-catalog) {
     object-fit: contain;
 }
 
+a.shop-product-image {
+    cursor: zoom-in;
+}
+
 .shop-product-name {
     width: 100%;
     margin: 0;
@@ -1476,6 +1480,12 @@ body:has(.shop-catalog) {
     cursor: grabbing;
 }
 
+.shop-product-image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 .shop-file-preview span:not(:empty) {
     z-index: 1;
     padding: 0.5rem;
@@ -1596,6 +1606,7 @@ body:has(.shop-catalog) {
 }
 
 .shop-product-pricing {
+    align-self: center;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     text-align: center;
 }

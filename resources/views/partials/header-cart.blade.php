@@ -1,6 +1,8 @@
 @php
     $cartCount = $headerCartProducts->sum(fn ($item) => $headerCartQuantities[$item->id]);
-    $cartTotals = $headerCartProducts->groupBy('currency')->map(fn ($items, $currency) => number_format($items->sum(fn ($item) => (int) round((float) $item->price * 100) * $headerCartQuantities[$item->id]) / 100, 2, ',', ' ').' '.($currency === 'EUR' ? '€' : $currency))->implode(' + ') ?: '0,00 €';
+    $partnerPrices = auth()->user()?->can('view-partner-prices');
+    $unitPrices = $headerCartProducts->mapWithKeys(fn ($item) => [$item->id => $partnerPrices ? $item->previewPartnerPrice() : (float) $item->price]);
+    $cartTotals = $headerCartProducts->groupBy('currency')->map(fn ($items, $currency) => number_format($items->sum(fn ($item) => (int) round($unitPrices[$item->id] * 100) * $headerCartQuantities[$item->id]) / 100, 2, ',', ' ').' '.($currency === 'EUR' ? '€' : $currency))->implode(' + ') ?: '0,00 €';
     $cartLabel = 'Košík: '.$cartTotals.', '.$cartCount.' položiek';
 @endphp
 <li class="nav-item dropdown cart-menu">
@@ -40,7 +42,7 @@
             <div class="cart-menu-items">
                 @foreach ($headerCartProducts as $cartProduct)
                     <div class="cart-menu-item">
-                        <div><a href="{{ route('eshop.product.show', $cartProduct, false) }}">{{ $cartProduct->name }}</a><div class="cart-menu-item-meta">{{ $headerCartQuantities[$cartProduct->id] }} {{ $cartProduct->sales_unit }} × {{ number_format((float) $cartProduct->price, 2, ',', ' ') }} {{ $cartProduct->currency }}</div></div>
+                        <div><a href="{{ route('eshop.product.show', $cartProduct, false) }}">{{ $cartProduct->name }}</a><div class="cart-menu-item-meta">{{ $headerCartQuantities[$cartProduct->id] }} {{ $cartProduct->sales_unit }} × {{ number_format($unitPrices[$cartProduct->id], 2, ',', ' ') }} {{ $cartProduct->currency }}</div></div>
                         <form method="post" action="{{ route('eshop.cart.remove', $cartProduct, false) }}" data-header-cart-action="remove">
                             @csrf
                             @method('DELETE')

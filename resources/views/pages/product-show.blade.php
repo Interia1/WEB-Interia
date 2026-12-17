@@ -56,10 +56,12 @@
                             <dd class="col-7 fw-semibold">{{ number_format((float) $product->price, 2, ',', ' ') }} {{ $product->currency }}</dd>
                             <dt class="col-5 text-secondary">Cena s DPH</dt>
                             <dd class="col-7 fw-semibold">{{ number_format($product->priceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</dd>
-                            <dt class="col-5 text-secondary">Partnerská cena bez DPH</dt>
-                            <dd class="col-7">Nedostupná</dd>
-                            <dt class="col-5 text-secondary">Partnerská cena s DPH</dt>
-                            <dd class="col-7">Nedostupná</dd>
+                            @can('view-partner-prices')
+                                <dt class="col-5 text-secondary">Partnerská cena bez DPH</dt>
+                                <dd class="col-7">{{ number_format($product->previewPartnerPrice(), 2, ',', ' ') }} {{ $product->currency }}</dd>
+                                <dt class="col-5 text-secondary">Partnerská cena s DPH</dt>
+                                <dd class="col-7">{{ number_format($product->previewPartnerPriceWithVat(), 2, ',', ' ') }} {{ $product->currency }}</dd>
+                            @endcan
                             @foreach ($product->parameterValues()->with('parameter')->get()->sortBy('parameter.position') as $value)
                                 <dt class="col-5 text-secondary">{{ $value->parameter->name }}</dt>
                                 <dd class="col-7">{{ $value->parameter->type === 'boolean' ? ($value->value === '1' ? 'Áno' : 'Nie') : $value->value }}{{ $value->parameter->unit ? ' '.$value->parameter->unit : '' }}</dd>

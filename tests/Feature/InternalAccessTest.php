@@ -61,6 +61,22 @@ class InternalAccessTest extends TestCase
         $this->assertTrue(Hash::check('temporary-password', $worker->password));
     }
 
+    public function test_admin_can_assign_and_revoke_intermediation_without_changing_purchase_role(): void
+    {
+        $admin = User::factory()->administrator()->create();
+        $partner = User::factory()->create(['role' => UserRole::Partner]);
+        $data = ['name' => $partner->name, 'email' => $partner->email, 'role' => 'partner', 'allows_cutting_configurator' => 1,
+            'intermediary_terms' => 'Porez dosiek', 'intermediary_reward' => '5 % po úhrade'];
+        $this->actingAs($admin)->put(route('internal.users.update', $partner), $data + ['is_intermediary' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($partner->refresh())->get(route('customer.account.edit'))->assertOk()->assertSee('Porez dosiek')->assertSee('5 % po úhrade');
+        $this->get(route('internal.users.edit', $partner))->assertForbidden();
+        $this->actingAs($admin)->put(route('internal.users.update', $partner), $data + ['is_intermediary' => 0])->assertSessionHasNoErrors();
+        $partner->refresh();
+        $this->assertFalse($partner->is_intermediary);
+        $this->assertFalse($partner->allows_cutting_configurator);
+        $this->assertSame(UserRole::Partner, $partner->role);
+    }
+
     public function test_administrator_cannot_demote_their_own_account(): void
     {
         $administrator = User::factory()->administrator()->create();

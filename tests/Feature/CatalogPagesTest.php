@@ -110,6 +110,7 @@ class CatalogPagesTest extends TestCase
             ->assertSee($product->name)
             ->assertSee('12,50 EUR')
             ->assertSee('Skladom')
+            ->assertSee('data-product-image href="'.asset($product->image_path).'"', false)
             ->assertSee('src="'.asset($product->image_path).'"', false)
             ->assertSee('href="'.e(route('eshop.product.show', ['product' => $product->slug, 'return_to' => route('eshop.catalog.index', [], false).'#catalog-product-'.$product->id], false)).'"', false)
             ->assertSee('title="Zobraziť detail">Detail</a>', false)
@@ -125,12 +126,12 @@ class CatalogPagesTest extends TestCase
 
         $this->get(route('eshop.catalog.index'))
             ->assertOk()
-            ->assertSee('title="'.$name.'"', false)
+            ->assertDontSee('title="'.$name.'"', false)
             ->assertSee('aria-label="'.$name.'"', false)
             ->assertSee('>'.$lines[0].'<br aria-hidden="true">'.$lines[1].'<br aria-hidden="true">'.$lines[2].'</a>', false);
 
         $response = $this->getJson(route('eshop.catalog.index'))->assertOk();
-        $this->assertStringContainsString('title="'.$name.'"', $response->json('results'));
+        $this->assertStringNotContainsString('title="'.$name.'"', $response->json('results'));
         $this->assertStringContainsString($lines[0].'<br aria-hidden="true">'.$lines[1].'<br aria-hidden="true">'.$lines[2], $response->json('results'));
     }
 
@@ -154,7 +155,6 @@ class CatalogPagesTest extends TestCase
 
         $this->get(route('eshop.catalog.index'))
             ->assertOk()
-            ->assertSee('title="'.$name.'"', false)
             ->assertSee('>'.$firstLine.'<br aria-hidden="true">'.$secondLine.'</a>', false);
     }
 
@@ -175,7 +175,7 @@ class CatalogPagesTest extends TestCase
                 }
             }
             $this->assertCount(3, $lines);
-            $this->get(route('eshop.catalog.index'))->assertSee('title="'.$product->name.'"', false);
+            $this->get(route('eshop.catalog.index'))->assertSee('aria-label="'.$product->name.'"', false);
         }
 
         $products[0]->update(['price' => '42.00']);

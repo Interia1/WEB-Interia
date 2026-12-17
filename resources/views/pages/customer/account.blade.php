@@ -10,6 +10,14 @@
                 <div class="card auth-card border-0"><div class="card-body p-4 p-lg-5">
                     <h1 class="h3 mb-2">Môj účet</h1>
                     <p class="text-secondary mb-4">Rola účtu: {{ $user->role->label() }}</p>
+                    @if ($user->is_intermediary)
+                        <h2 class="h5">Sprostredkovanie obchodu</h2>
+                        <dl>
+                            <dt>Podmienky spolupráce</dt><dd>{{ $user->intermediary_terms ?: 'Zatiaľ neuvedené' }}</dd>
+                            <dt>Dohodnutá odmena</dt><dd>{{ $user->intermediary_reward ?: 'Zatiaľ neuvedená' }}</dd>
+                            <dt>Povolenie používať konfigurátor porezu</dt><dd>{{ $user->allows_cutting_configurator ? 'Áno' : 'Nie' }}</dd>
+                        </dl>
+                    @endif
                     @if ($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
                     <form method="post" action="{{ route('customer.account.update') }}" class="d-grid gap-3">
                         @csrf

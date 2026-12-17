@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\CatalogCategory;
 use App\Models\Product;
 use App\Models\User;
@@ -28,7 +29,7 @@ class ShoppingTest extends TestCase
             ->assertSee('class="shop-product-code-value" title="TEST-123">TEST-123</span>', false)
             ->assertDontSee('Min. 3 ks')
             ->assertSee('/js/product-name-wrap.js', false)
-            ->assertSee('Cena pre partnera:')
+            ->assertDontSee('Cena pre partnera:')
             ->assertSee('Prihláste sa pre obľúbené')
             ->assertSeeInOrder(['class="shop-product-favorite"', 'class="shop-product-image"', 'class="shop-product-info"'], false)
             ->assertSee('name="quantity" type="hidden" value="3"', false)
@@ -39,16 +40,27 @@ class ShoppingTest extends TestCase
             ->assertOk()
             ->assertSee('TEST-123')
             ->assertSee('3 ks')
-            ->assertSee('Partnerská cena');
+            ->assertDontSee('Partnerská cena');
         $this->post(route('eshop.favorites.update', $product), ['favorite' => 1])->assertRedirect(route('login'));
         $this->get(route('eshop.favorites'))->assertRedirect(route('login'));
     }
 
-    public function test_catalog_displays_only_gross_base_price_and_both_preview_partner_prices(): void
+    public function test_partner_prices_are_only_rendered_for_signed_in_partners(): void
     {
         $product = Product::factory()->create(['price' => '0.50', 'currency' => 'EUR']);
         Product::factory()->create(['price' => '100.00', 'currency' => 'EUR']);
-        $user = User::factory()->create();
+        foreach ([null, UserRole::Customer, UserRole::Administrator, UserRole::ContentManager] as $role) {
+            if ($role !== null) {
+                $this->actingAs(User::factory()->create(['role' => $role]));
+            }
+            $html = $this->getJson(route('eshop.catalog.index'))->assertOk()->json('results');
+            $this->assertStringContainsString('0,62 EUR', $html);
+            $this->assertStringNotContainsString('shop-partner-pricing', $html);
+            $this->assertStringNotContainsString('0,55 EUR', $html);
+            $this->get(route('eshop.product.show', $product))->assertOk()->assertDontSee('Partnerská cena')->assertDontSee('0,55 EUR');
+        }
+        $user = User::factory()->create(['role' => UserRole::Partner]);
+        $this->actingAs($user)->get(route('internal.dashboard'))->assertForbidden();
         $user->favoriteProducts()->attach($product);
         foreach ([
             $this->get(route('eshop.catalog.index'))->assertOk()->getContent(),
@@ -56,7 +68,7 @@ class ShoppingTest extends TestCase
             $this->actingAs($user)->get(route('eshop.favorites'))->assertOk()->getContent(),
             $this->postJson(route('eshop.cart.adjust', $product), ['change' => 'increase'])->assertOk()->json('results'),
         ] as $html) {
-            $this->assertStringNotContainsString('<strong>0,50 EUR</strong>', $html);
+            $this->assertStringContainsString('<strong>0,50 EUR</strong>', $html);
             $this->assertStringContainsString('0,62 EUR', $html);
             $this->assertMatchesRegularExpression('~class="shop-product-meta shop-partner-price-label">\s*<span>Cena pre partnera:</span>\s*<span>Zľava: 11,29 %</span>\s*</div>~', $html);
             $this->assertStringContainsString('<strong>0,45 EUR</strong> <span class="shop-product-meta">bez DPH</span>', $html);
@@ -65,7 +77,25 @@ class ShoppingTest extends TestCase
         $catalog = $this->get(route('eshop.catalog.index'))->assertOk();
         $catalog->assertSeeInOrder(['123,00 EUR', 's DPH', 'Cena pre partnera:', 'Zľava: 10 %', '90,00 EUR', '110,70 EUR']);
         $this->get(route('eshop.product.show', $product))
-            ->assertSeeInOrder(['Cena bez DPH', '0,50 EUR', 'Cena s DPH', '0,62 EUR', 'Partnerská cena bez DPH', 'Nedostupná', 'Partnerská cena s DPH', 'Nedostupná']);
+            ->assertSeeInOrder(['Cena bez DPH', '0,50 EUR', 'Cena s DPH', '0,62 EUR', 'Partnerská cena bez DPH', '0,45 EUR', 'Partnerská cena s DPH', '0,55 EUR']);
+    }
+
+    public function test_cart_unit_price_and_total_follow_purchase_role_not_intermediary_permission(): void
+    {
+        $product = Product::factory()->create(['price' => '2.55', 'minimum_order_quantity' => 3, 'sales_unit' => 'ks', 'currency' => 'EUR']);
+        foreach ([
+            [null, false, '2,55', '7,65'],
+            [UserRole::Customer, true, '2,55', '7,65'],
+            [UserRole::Partner, false, '2,30', '6,90'],
+            [UserRole::Partner, true, '2,30', '6,90'],
+        ] as [$role, $intermediary, $unit, $total]) {
+            if ($role) {
+                $this->actingAs(User::factory()->create(['role' => $role, 'is_intermediary' => $intermediary]));
+            }
+            $header = $this->postJson(route('eshop.cart.adjust', $product), ['change' => 'set', 'cart_quantity' => 3])->assertOk()->json('header');
+            $this->assertStringContainsString('3 ks × '.$unit.' EUR', $header);
+            $this->assertStringContainsString('Košík: '.$total.' €', $header);
+        }
     }
 
     public function test_guest_cart_accumulates_displays_and_removes_products(): void

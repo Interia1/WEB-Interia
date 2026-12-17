@@ -5,6 +5,7 @@ namespace App\Enums;
 enum UserRole: string
 {
     case Customer = 'customer';
+    case Partner = 'partner';
     case ContentManager = 'content_manager';
     case Administrator = 'administrator';
 
@@ -12,6 +13,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::Customer => 'Zákazník',
+            self::Partner => 'Partner',
             self::ContentManager => 'Pracovník obsahu',
             self::Administrator => 'Administrátor',
         };
@@ -19,6 +21,6 @@ enum UserRole: string
 
     public function isInternal(): bool
     {
-        return $this !== self::Customer;
+        return $this === self::ContentManager || $this === self::Administrator;
     }
 }

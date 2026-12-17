@@ -57,6 +57,12 @@
         const menu = event.target.closest('.shop-product-files');
         if (menu !== active) close();
         active = menu;
+        const thumbnail = event.target.closest('a[data-product-image]');
+        if (thumbnail) {
+            event.preventDefault();
+            if (source !== thumbnail) show(thumbnail);
+            pinned = true;
+        }
     });
 
     document.addEventListener('focusout', event => {
@@ -80,7 +86,7 @@
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     viewer.append(image, status);
-    let source, pinned, drag, moved, scale, x, y;
+    let source, pinned, drag, moved, scale, x, y, leaveTimer;
     let pdfTask, revision = 0;
     const releasePdf = () => {
         revision++;
@@ -126,10 +132,12 @@
         draw();
     };
     const hide = () => {
+        clearTimeout(leaveTimer);
         releasePdf();
         viewer.remove();
         image.removeAttribute('src');
-        if (source) delete source.closest('.shop-product-files').dataset.previewMenu;
+        const menu = source?.closest('.shop-product-files');
+        if (menu) delete menu.dataset.previewMenu;
         source = drag = null;
         pinned = false;
     };
@@ -140,15 +148,14 @@
         if (source && image.hasAttribute('src')) status.textContent = 'Obrázok sa nepodarilo načítať.';
     });
 
-    document.addEventListener('pointerover', event => {
-        const link = event.target.closest('a[data-file-image], a[data-file-pdf]');
-        if (event.pointerType !== 'mouse' || !link || pinned || link === source) return;
+    const show = link => {
         hide();
         source = link;
         active = link.closest('.shop-product-files');
-        active.dataset.previewMenu = '';
+        if (active) active.dataset.previewMenu = '';
+        viewer.classList.toggle('shop-product-image-preview', link.hasAttribute('data-product-image'));
         reset();
-        image.alt = link.textContent.trim();
+        image.alt = link.getAttribute('aria-label') || link.textContent.trim();
         if (link.hasAttribute('data-file-pdf')) {
             status.textContent = 'Načítava sa prvá strana PDF…';
             previewPdf(link.href, revision);
@@ -157,7 +164,20 @@
             image.src = link.href;
         }
         document.body.append(viewer);
+    };
+
+    document.addEventListener('pointerover', event => {
+        const link = event.target.closest('a[data-file-image], a[data-file-pdf], a[data-product-image]');
+        if (event.pointerType !== 'mouse' || !link || pinned) return;
+        clearTimeout(leaveTimer);
+        if (link !== source) show(link);
     });
+    document.addEventListener('pointerout', event => {
+        if (!source?.hasAttribute('data-product-image') || !source.contains(event.target) ||
+            source.contains(event.relatedTarget) || viewer.contains(event.relatedTarget) || pinned) return;
+        leaveTimer = setTimeout(hide, 500);
+    });
+    viewer.addEventListener('pointerenter', () => clearTimeout(leaveTimer));
 
     const leaveViewer = target => {
         if (pinned || drag) return;
