@@ -86,6 +86,29 @@ test('leaving the preview for the menu hides only the preview and allows another
     assert.equal(app.menu.open, false);
 });
 
+test('catalog thumbnail opens after a sustained hover, but a quick pass does not open it', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const app = setup();
+    const thumb = app.link;
+    thumb.closest = selector => selector.startsWith('a[') || selector === '[data-live-catalog]' ? thumb : null;
+    thumb.hasAttribute = key => key === 'data-product-image';
+    thumb.isConnected = true;
+    thumb.dataset.photos = JSON.stringify([{ url: '/one.jpg' }]);
+    app.fire('document', 'pointerover', { target: thumb });
+    t.mock.timers.tick(499);
+    assert.equal(app.image.src, undefined);
+    app.fire('document', 'pointerout', { target: thumb, relatedTarget: app.outside });
+    t.mock.timers.tick(500);
+    assert.equal(app.image.src, undefined);
+    app.fire('document', 'pointerover', { target: thumb });
+    t.mock.timers.tick(500);
+    assert.equal(app.image.src, '/one.jpg');
+    app.fire('document', 'keydown', { key: 'Escape' });
+    app.fire('document', 'pointerover', { target: thumb });
+    app.fire('document', 'click', { target: thumb, preventDefault() {} });
+    assert.equal(app.viewer.removed, false);
+});
+
 test('product gallery opens on hover or click and cycles photos without carrying zoom across slides', () => {
     const app = setup();
     const thumb = app.link;

@@ -78,6 +78,7 @@
             return;
         }
         if (event.key !== 'Escape') return;
+        clearTimeout(openTimer);
         if (source) {
             dismissPreview();
         } else if (active?.open) {
@@ -168,7 +169,9 @@
         x = y = 0;
         draw();
     };
+    let openTimer;
     const hide = () => {
+        clearTimeout(openTimer);
         clearTimeout(leaveTimer);
         releasePdf();
         viewer.remove();
@@ -264,9 +267,20 @@
         const link = event.target.closest('a[data-file-image], a[data-file-pdf], a[data-product-image]');
         if (event.pointerType !== 'mouse' || !link || pinned) return;
         clearTimeout(leaveTimer);
-        if (link !== source) show(link);
+        if (link === source || link.contains(event.relatedTarget)) return;
+        if (link.hasAttribute('data-product-image') && link.closest('[data-live-catalog]')) {
+            if (source) hide();
+            clearTimeout(openTimer);
+            openTimer = setTimeout(() => {
+                if (link.isConnected) show(link);
+            }, 500);
+        } else {
+            show(link);
+        }
     });
     document.addEventListener('pointerout', event => {
+        const thumbnail = event.target.closest('a[data-product-image]');
+        if (thumbnail && !thumbnail.contains(event.relatedTarget)) clearTimeout(openTimer);
         if (!source?.hasAttribute('data-product-image') || !source.contains(event.target) ||
             source.contains(event.relatedTarget) || viewer.contains(event.relatedTarget) || pinned) return;
         leaveTimer = setTimeout(hide, 500);

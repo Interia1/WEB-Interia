@@ -268,7 +268,8 @@ a zapnite **Zobraziť v katalógu**. Mozete vybrat viac suborov JPG/JPEG, PNG,
 WebP aj PDF z pocitaca alebo vlozit priame odkazy. Pri PDF sa zobrazi prva
 strana; cez **Otvoriť PDF** otvorite cely dokument. V spodnom pase mozete
 prejdenim mysou alebo kliknutim na miniaturu fotografie ci polozku PDF priamo prepnut nahlad.
-Aktivna polozka ma modry ramik. Nahlad otvorte
+Aktivna polozka ma modry ramik. V hlavnom katalogu sa pri prejdeni mysou
+nad obrazok produktu caka pol sekundy; kliknutie a prepinanie v galerii su okamzite. Nahlad otvorte
 prejdenim mysou alebo kliknutim na miniaturu. Ako prvy sa zobrazi hlavny
 obrazok, ak je zadany, inak prva fotografia galerie. Sipky prepnu fotografiu,
 koliesko priblizi obrazok a tahanim ho posuniete. Nahlad zatvorite cez
