@@ -12,6 +12,12 @@
                 $returnTo = route('eshop.catalog.index', request()->query(), false).'#catalog-product-'.$product->id;
                 $productUrl = route('eshop.product.show', ['product' => $product->slug, 'return_to' => $returnTo], false);
                 $productNameLines = \App\Support\ProductNameLines::split($product->name);
+                $groups = $product->visibleFileGroups();
+                $photos = $product->image_path ? [['url' => asset($product->image_path), 'pdf' => false]] : [];
+                foreach ($groups['gallery']['files'] ?? [] as $id => $photo) {
+                    $photos[] = ['url' => $photo['url'] ?? route('eshop.product.file', [$product, 'gallery', $id], false), 'pdf' => str_ends_with(strtolower($photo['name']), '.pdf')];
+                }
+                unset($groups['gallery']);
                 $surcharge = $product->parameterValues->first(fn ($value) => $value->parameter?->name === 'S príplatkom');
                 $surchargeWithoutVat = $product->parameterValues->first(fn ($value) => $value->parameter?->name === 'Príplatok bez DPH');
                 $surchargeWithVat = $product->parameterValues->first(fn ($value) => $value->parameter?->name === 'Príplatok s DPH');
@@ -34,9 +40,13 @@
                 @else
                     <a class="shop-product-favorite" href="{{ route('login', [], false) }}" aria-label="Prihláste sa pre pridanie do obľúbených: {{ $product->name }}" title="Prihláste sa pre obľúbené"><i class="bi bi-star" aria-hidden="true"></i></a>
                 @endauth
-                @if ($product->image_path)
-                    <a class="shop-product-image" data-product-image href="{{ asset($product->image_path) }}" aria-label="Zväčšiť obrázok: {{ $product->name }}">
-                        <img src="{{ asset($product->image_path) }}" alt="" width="48" height="48" loading="lazy">
+                @if ($photos)
+                    <a class="shop-product-image" data-product-image href="{{ $photos[0]['url'] }}" data-photos="{{ json_encode($photos, JSON_THROW_ON_ERROR) }}" aria-label="Otvoriť galériu: {{ $product->name }}">
+                        @if ($photos[0]['pdf'])
+                            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                        @else
+                            <img src="{{ $photos[0]['url'] }}" alt="" width="48" height="48" loading="lazy">
+                        @endif
                     </a>
                 @else
                     <div class="shop-product-image">
@@ -124,7 +134,7 @@
                 </div>
                 <div class="shop-product-detail">
                     <a class="btn btn-sm btn-outline-primary" data-product-link href="{{ $productUrl }}" aria-label="Detail: {{ $product->name }}" title="Zobraziť detail">Detail</a>
-                    @if ($groups = $product->visibleFileGroups())
+                    @if ($groups)
                         <details class="shop-product-files">
                             <summary aria-label="Súbory: {{ $product->name }}">
                                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5l6 6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -263,3 +263,13 @@ Kontrola zahrnula snimky, otvorenie kategorie bez posunu produktov, hranice
 rozbalovacej ponuky, automaticke zaskrtnutie a odskrtnutie, sumar, URL a Escape.
 Chybajuce kniznice a testovacie pisma boli rozbalene len do docasneho priecinka,
 bez systemovej instalacie alebo pridavania zavislosti do projektu.
+Fotografie pridajte v sprave produktu do skupiny **Fotogaléria produktu**
+a zapnite **Zobraziť v katalógu**. Mozete vybrat viac suborov JPG/JPEG, PNG,
+WebP aj PDF z pocitaca alebo vlozit priame odkazy. Pri PDF sa zobrazi prva
+strana; cez **Otvoriť PDF** otvorite cely dokument. V spodnom pase mozete
+prejdenim mysou alebo kliknutim na miniaturu fotografie ci polozku PDF priamo prepnut nahlad.
+Aktivna polozka ma modry ramik. Nahlad otvorte
+prejdenim mysou alebo kliknutim na miniaturu. Ako prvy sa zobrazi hlavny
+obrazok, ak je zadany, inak prva fotografia galerie. Sipky prepnu fotografiu,
+koliesko priblizi obrazok a tahanim ho posuniete. Nahlad zatvorite cez
+**Zavrieť** alebo Escape. Bez fotografie zostane iba ikona balicka.

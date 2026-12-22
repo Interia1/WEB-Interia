@@ -15,6 +15,7 @@ class Product extends Model
     public const VAT_RATE_PERCENT = 23;
 
     public const FILE_GROUPS = [
+        'gallery' => 'Fotogaléria produktu',
         'docs' => 'Dokumentácia',
         'assembly' => 'Montážny návod',
         'safety' => 'Bezpečnostný list',

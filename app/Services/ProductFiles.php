@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 
 class ProductFiles
@@ -21,6 +23,11 @@ class ProductFiles
             'attachments.*.links' => ['nullable', 'string', 'max:20000'],
             'attachments.*.uploads' => ['array', 'max:20'],
             'attachments.*.uploads.*' => ['required', 'file', 'max:20480', 'extensions:pdf,png,jpg,jpeg,webp,step,stp,stl,obj,ifc,dwg,dxf,glb,gltf,zip'],
+            'attachments.gallery.uploads.*' => Rule::forEach(fn ($file) => [
+                'required', 'file', 'max:20480', 'extensions:pdf,png,jpg,jpeg,webp',
+                ...($file instanceof UploadedFile && strtolower($file->getClientOriginalExtension()) === 'pdf'
+                    ? ['mimes:pdf'] : ['image', 'mimes:png,jpg,jpeg,webp']),
+            ]),
             'attachments.*.remove' => ['array'],
             'attachments.*.remove.*' => ['uuid'],
         ])['attachments'] ?? [];

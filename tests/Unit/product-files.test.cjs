@@ -11,9 +11,13 @@ function setup() {
         name, dataset: {}, style: { setProperty() {} }, classList: { toggle() {} }, children: [], attributes: {},
         addEventListener(type, handler) { handlers.set(`${name}:${type}`, handler); },
         append(...children) { this.children.push(...children); children.forEach(child => { child.parentElement = this; }); },
+        replaceChildren() { this.children = []; },
+        scrollIntoView() {},
         remove() { this.removed = true; },
         contains(target) { return target === this || this.children.some(child => child.contains(target)); },
         setAttribute(key, value) { this.attributes[key] = value; },
+        getAttribute(key) { return this.attributes[key] ?? null; },
+        focus() { document.activeElement = this; },
         removeAttribute(key) { delete this.attributes[key]; },
         hasAttribute(key) { return key === 'data-preview-menu' ? 'previewMenu' in this.dataset : key in this.attributes; },
         matches() { return false; },
@@ -36,11 +40,12 @@ function setup() {
         item.href = `/${item.name}.png`;
         item.textContent = item.name;
     }
+    let buttonIndex = 0;
     const document = {
         activeElement: null,
         body: { append(node) { node.removed = false; } },
         elementFromPoint() { return image; },
-        createElement(tag) { return element(tag === 'div' ? 'viewer' : 'status'); },
+        createElement(tag) { return element(tag === 'div' ? 'viewer' : tag === 'button' ? `button${buttonIndex++}` : tag); },
         addEventListener(type, handler) {
             const key = `document:${type}`;
             handlers.set(key, [...(handlers.get(key) || []), handler]);
@@ -49,8 +54,8 @@ function setup() {
     const image = element('image');
     image.setPointerCapture = () => {};
     const window = { addEventListener() {} };
-    vm.runInNewContext(script, { document, window, Image: function () { return image; } });
-    const viewer = image.parentElement;
+    vm.runInNewContext(script, { document, window, clearTimeout, setTimeout, Image: function () { return image; } });
+    const viewer = image.parentElement.parentElement;
     const fire = (name, type, event = {}) => {
         const callbacks = handlers.get(`${name}:${type}`);
         for (const callback of Array.isArray(callbacks) ? callbacks : [callbacks]) {
@@ -79,6 +84,50 @@ test('leaving the preview for the menu hides only the preview and allows another
     app.fire('document', 'pointerout', { target: app.otherLink, relatedTarget: app.outside });
     assert.equal(app.viewer.removed, true);
     assert.equal(app.menu.open, false);
+});
+
+test('product gallery opens on hover or click and cycles photos without carrying zoom across slides', () => {
+    const app = setup();
+    const thumb = app.link;
+    thumb.closest = selector => selector.startsWith('a[') ? thumb : null;
+    thumb.hasAttribute = key => key === 'data-product-image';
+    thumb.dataset.photos = JSON.stringify([{ url: '/one.jpg' }, { url: '/two.jpg' }]);
+    app.fire('document', 'pointerover', { target: thumb });
+    assert.equal(app.image.src, '/one.jpg');
+    const controls = app.viewer.children[1];
+    const [previous, counter, next, dismiss] = controls.children;
+    const strip = controls.children[5];
+    assert.deepEqual(strip.children.map(tile => tile.children[0].src), ['/one.jpg', '/two.jpg']);
+    app.fire(strip.children[1].name, 'pointerenter', { pointerType: 'touch' });
+    assert.equal(app.image.src, '/one.jpg');
+    app.fire(strip.children[1].name, 'pointerenter', { pointerType: 'mouse' });
+    assert.equal(app.image.src, '/two.jpg');
+    assert.equal(counter.textContent, '2 / 2');
+    assert.equal(strip.children[1].getAttribute('aria-current'), 'true');
+    app.fire(strip.children[0].name, 'click');
+    assert.equal(strip.children[1].getAttribute('aria-current'), null);
+    assert.equal(counter.textContent, '1 / 2');
+    app.fire('document', 'click', { target: thumb, preventDefault() {} });
+    app.fire('viewer', 'pointerleave', { relatedTarget: app.outside });
+    assert.equal(app.viewer.removed, false);
+    app.image.parentElement.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+    app.fire('viewer', 'wheel', { preventDefault() {}, deltaY: -1, clientX: 50, clientY: 50 });
+    app.fire(next.name, 'click');
+    assert.equal(app.image.src, '/two.jpg');
+    assert.equal(app.image.style.transform, 'translate(0px, 0px) scale(1)');
+    assert.equal(counter.textContent, '2 / 2');
+    app.fire('document', 'keydown', { target: dismiss, key: 'ArrowRight', preventDefault() {} });
+    assert.equal(app.image.src, '/one.jpg');
+    app.fire(previous.name, 'click');
+    assert.equal(app.image.src, '/two.jpg');
+    app.fire(dismiss.name, 'click');
+    assert.equal(app.viewer.removed, true);
+    thumb.dataset.photos = JSON.stringify([{ url: '/only.jpg' }]);
+    app.fire('document', 'click', { target: thumb, preventDefault() {} });
+    assert.equal(app.image.src, '/only.jpg');
+    assert.ok(previous.hidden && next.hidden && counter.hidden);
+    assert.ok(strip.hidden);
+    assert.equal(strip.children.length, 0);
 });
 
 test('leaving the preview outside the menu closes both, including while loading', () => {

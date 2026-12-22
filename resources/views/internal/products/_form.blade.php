@@ -127,7 +127,7 @@
                 <label class="d-block"><input type="checkbox" name="attachments[{{ $key }}][remove][]" value="{{ $id }}" @checked(in_array($id, old("attachments.$key.remove", []), true))> Odstrániť: {{ $file['name'] }}</label>
             @endforeach
             <label class="form-label mt-2" for="uploads-{{ $key }}">Nahrať súbory</label>
-            <input class="form-control" id="uploads-{{ $key }}" type="file" name="attachments[{{ $key }}][uploads][]" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.step,.stp,.stl,.obj,.ifc,.dwg,.dxf,.glb,.gltf,.zip">
+            <input class="form-control" id="uploads-{{ $key }}" type="file" name="attachments[{{ $key }}][uploads][]" multiple accept="{{ $key === 'gallery' ? '.pdf,.png,.jpg,.jpeg,.webp' : '.pdf,.png,.jpg,.jpeg,.webp,.step,.stp,.stl,.obj,.ifc,.dwg,.dxf,.glb,.gltf,.zip' }}">
             <label class="form-label mt-2" for="links-{{ $key }}">Pridať odkazy (jedna adresa HTTP alebo HTTPS na riadok)</label>
             <textarea class="form-control" id="links-{{ $key }}" name="attachments[{{ $key }}][links]" rows="2">{{ old("attachments.$key.links") }}</textarea>
         </details>

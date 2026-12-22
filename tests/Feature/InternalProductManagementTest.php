@@ -45,6 +45,38 @@ class InternalProductManagementTest extends TestCase
         Storage::disk('local')->assertMissing($files[$id]['path']);
     }
 
+    public function test_product_gallery_uses_visible_photos_as_thumbnails_without_a_document_menu(): void
+    {
+        Storage::fake('local');
+        $this->actingAs(User::factory()->contentManager()->create());
+        $product = Product::factory()->create(['image_path' => null]);
+        $save = fn ($gallery) => $this->put(route('internal.products.update', $product), [
+            'attachments' => ['gallery' => $gallery],
+        ] + $product->toArray());
+        $photo = 'https://example.org/detail.jpg';
+        $save(['visible' => 1, 'links' => $photo, 'uploads' => [
+            UploadedFile::fake()->createWithContent('front.jpg', file_get_contents(public_path('images/home-hero-boards.jpg'))),
+        ]])->assertSessionHasNoErrors();
+        $files = $product->fresh()->file_groups['gallery']['files'];
+        $upload = route('eshop.product.file', [$product, 'gallery', array_key_last($files)], false);
+        $catalog = route('eshop.catalog.index');
+        $this->get($catalog)->assertOk()->assertSee('data-product-image href="'.$photo.'"', false)
+            ->assertSee('data-photos="'.e(json_encode([['url' => $photo, 'pdf' => false], ['url' => $upload, 'pdf' => false]])).'"', false)
+            ->assertDontSee('class="shop-product-files"', false);
+        $this->get($upload)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $save(['visible' => 1, 'uploads' => [UploadedFile::fake()->createWithContent('plan.PDF', "%PDF-1.4\n%%EOF")]])
+            ->assertSessionHasNoErrors();
+        $pdfId = array_key_last($product->fresh()->file_groups['gallery']['files']);
+        $pdfUrl = route('eshop.product.file', [$product, 'gallery', $pdfId], false);
+        $this->get($catalog)->assertSee(e(json_encode(['url' => $pdfUrl, 'pdf' => true])), false);
+        $this->get($pdfUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $save(['visible' => 1, 'uploads' => [UploadedFile::fake()->createWithContent('not.jpg', '%PDF-1.4')->mimeType('application/pdf')]])
+            ->assertSessionHasErrors('attachments.gallery.uploads.0');
+        $save(['visible' => 0])->assertSessionHasNoErrors();
+        $this->get($catalog)->assertDontSee('data-product-image')->assertDontSee($photo);
+        $this->get($upload)->assertNotFound();
+    }
+
     public function test_invalid_file_link_does_not_save_other_product_changes(): void
     {
         $product = Product::factory()->create();
