@@ -76,6 +76,7 @@
         <div data-catalog-results aria-busy="false">@include('pages.catalog-results')</div>
     </div>
 </section>
+@include('partials.catalog-window-tools')
 <script src="/js/catalog-filters.js?v={{ filemtime(public_path('js/catalog-filters.js')) }}" defer></script>
 <script src="/js/product-name-wrap.js?v={{ filemtime(public_path('js/product-name-wrap.js')) }}" defer></script>
 <script src="/js/product-files.js?v={{ filemtime(public_path('js/product-files.js')) }}" defer></script>

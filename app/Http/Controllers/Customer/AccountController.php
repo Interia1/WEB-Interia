@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -13,6 +14,29 @@ class AccountController extends Controller
     public function edit(Request $request): View
     {
         return view('pages.customer.account', ['user' => $request->user()]);
+    }
+
+    public function saveGalleryWindow(Request $request): Response
+    {
+        $window = $request->validate([
+            'left' => ['required', 'integer', 'between:0,65535'],
+            'top' => ['required', 'integer', 'between:0,65535'],
+            'width' => ['required', 'integer', 'between:1,65535'],
+            'height' => ['required', 'integer', 'between:1,65535'],
+        ]);
+        $request->user()->gallery_window = array_map('intval', $window);
+        $request->user()->save();
+
+        return response()->noContent();
+    }
+
+    public function resetGalleryWindow(Request $request): RedirectResponse|Response
+    {
+        $request->user()->gallery_window = null;
+        $request->user()->save();
+
+        return $request->expectsJson() ? response()->noContent()
+            : back()->with('status', 'Obnovili sa predvolené rozmery a poloha galérie.');
     }
 
     public function update(Request $request): RedirectResponse

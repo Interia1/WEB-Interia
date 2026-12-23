@@ -21,27 +21,31 @@ function setup() {
         removeAttribute(key) { delete this.attributes[key]; },
         hasAttribute(key) { return key === 'data-preview-menu' ? 'previewMenu' in this.dataset : key in this.attributes; },
         matches() { return false; },
+        dispatchEvent() {},
         closest() { return null; },
     });
     const menu = element('menu');
     const group = element('group');
+    const otherGroup = element('otherGroup');
     const summary = element('summary');
     const link = element('link');
     const otherLink = element('otherLink');
     const outside = element('outside');
-    menu.append(group);
-    group.append(summary, link, otherLink);
-    menu.querySelectorAll = () => group.open ? [group] : [];
+    menu.append(group, otherGroup);
+    group.append(summary, link);
+    otherGroup.append(otherLink);
+    menu.querySelectorAll = selector => selector.startsWith('a[') ? [link, otherLink] : [group, otherGroup].filter(item => item.open);
     menu.querySelector = () => summary;
     summary.closest = selector => selector === '.shop-product-files summary' ? summary : (selector === '.shop-product-files' ? menu : null);
     for (const item of [link, otherLink]) {
-        item.closest = selector => selector.startsWith('a[') ? item : (selector === '.shop-product-files' ? menu : null);
+        item.closest = selector => selector === 'details' ? item.parentElement : selector.startsWith('a[') ? item : (selector === '.shop-product-files' ? menu : null);
         item.hasAttribute = key => key === 'data-file-image';
         item.href = `/${item.name}.png`;
         item.textContent = item.name;
     }
     let buttonIndex = 0;
     const document = {
+        querySelector(selector) { return selector === '.site-nav' ? { getBoundingClientRect: () => ({ height: 68 }) } : null; },
         activeElement: null,
         body: { append(node) { node.removed = false; } },
         elementFromPoint() { return image; },
@@ -54,7 +58,7 @@ function setup() {
     const image = element('image');
     image.setPointerCapture = () => {};
     const window = { addEventListener() {} };
-    vm.runInNewContext(script, { document, window, clearTimeout, setTimeout, Image: function () { return image; } });
+    vm.runInNewContext(script, { document, window, Event, clearTimeout, setTimeout, Image: function () { return image; } });
     const viewer = image.parentElement.parentElement;
     const fire = (name, type, event = {}) => {
         const callbacks = handlers.get(`${name}:${type}`);
@@ -90,7 +94,10 @@ test('catalog thumbnail opens after a sustained hover, but a quick pass does not
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const app = setup();
     const thumb = app.link;
-    thumb.closest = selector => selector.startsWith('a[') || selector === '[data-live-catalog]' ? thumb : null;
+    let codeLeft = 372.5;
+    const row = { querySelector: () => ({ getBoundingClientRect: () => ({ left: codeLeft }) }) };
+    app.viewer.style.setProperty = (key, value) => { app.viewer.style[key] = value; };
+    thumb.closest = selector => selector === '.shop-product-row' ? row : selector.startsWith('a[') || selector === '[data-live-catalog]' ? thumb : null;
     thumb.hasAttribute = key => key === 'data-product-image';
     thumb.isConnected = true;
     thumb.dataset.photos = JSON.stringify([{ url: '/one.jpg' }]);
@@ -103,6 +110,19 @@ test('catalog thumbnail opens after a sustained hover, but a quick pass does not
     app.fire('document', 'pointerover', { target: thumb });
     t.mock.timers.tick(500);
     assert.equal(app.image.src, '/one.jpg');
+    assert.equal(app.viewer.style['--product-code-left'], '372.5px');
+    assert.equal(app.viewer.style['--gallery-nav-height'], '68px');
+    const second = app.otherLink;
+    codeLeft = 401;
+    second.closest = selector => selector === '.shop-product-row' ? row : selector.startsWith('a[') || selector === '[data-live-catalog]' ? second : null;
+    second.hasAttribute = thumb.hasAttribute;
+    second.dataset.photos = JSON.stringify([{ url: '/second-product.jpg' }]);
+    app.fire('document', 'pointerout', { target: thumb, relatedTarget: app.outside });
+    app.fire('document', 'pointerover', { target: second });
+    assert.equal(app.image.src, '/second-product.jpg');
+    assert.equal(app.viewer.style['--product-code-left'], '401px');
+    t.mock.timers.tick(500);
+    assert.equal(app.viewer.removed, false);
     app.fire('document', 'keydown', { key: 'Escape' });
     app.fire('document', 'pointerover', { target: thumb });
     app.fire('document', 'click', { target: thumb, preventDefault() {} });
@@ -148,9 +168,9 @@ test('product gallery opens on hover or click and cycles photos without carrying
     thumb.dataset.photos = JSON.stringify([{ url: '/only.jpg' }]);
     app.fire('document', 'click', { target: thumb, preventDefault() {} });
     assert.equal(app.image.src, '/only.jpg');
-    assert.ok(previous.hidden && next.hidden && counter.hidden);
-    assert.ok(strip.hidden);
-    assert.equal(strip.children.length, 0);
+    assert.ok(previous.disabled && next.disabled);
+    assert.equal(counter.textContent, '1 / 1');
+    assert.equal(strip.children[0].children[0].src, '/only.jpg');
 });
 
 test('leaving the preview outside the menu closes both, including while loading', () => {
@@ -159,6 +179,28 @@ test('leaving the preview outside the menu closes both, including while loading'
     app.fire('viewer', 'pointerleave', { relatedTarget: app.outside });
     assert.equal(app.viewer.removed, true);
     assert.equal(app.menu.open, false);
+});
+
+test('a non-previewable attachment opens a configurable window with the original link', () => {
+    const app = setup();
+    const events = [];
+    app.viewer.dispatchEvent = event => events.push(event.type);
+    app.link.hasAttribute = key => key === 'data-file-other';
+    app.link.href = '/model.step';
+    app.link.textContent = 'model.step';
+    app.fire('document', 'click', { target: app.link, preventDefault() {} });
+    assert.deepEqual(events, ['catalog:preview-open']);
+    const [stage, controls] = app.viewer.children;
+    assert.match(stage.children[1].textContent, /model\.step/);
+    assert.equal(controls.children[4].href, '/model.step');
+    assert.equal(controls.children[4].hidden, false);
+    assert.equal(controls.children[5].children.length, 2);
+    app.fire(controls.children[2].name, 'click');
+    assert.equal(app.image.src, app.otherLink.href);
+    assert.equal(controls.children[4].href, app.otherLink.href);
+    assert.equal(controls.children[1].textContent, '2 / 2');
+    app.fire('viewer', 'pointerleave', { relatedTarget: app.outside });
+    assert.equal(app.viewer.removed, false);
 });
 
 test('clicking the preview pins it until a click elsewhere', () => {
@@ -174,6 +216,25 @@ test('clicking the preview pins it until a click elsewhere', () => {
     assert.equal(app.menu.open, false);
 });
 
+test('document thumbnail hover and arrow navigation select the matching menu group and file', () => {
+    const app = setup();
+    app.open();
+    const [previous, , , dismiss, , strip] = app.viewer.children[1].children;
+    app.fire(strip.children[1].name, 'pointerenter');
+    assert.equal(app.image.src, app.otherLink.href);
+    assert.equal(app.group.open, false);
+    assert.equal(app.otherLink.parentElement.open, true);
+    assert.equal(app.link.getAttribute('aria-current'), null);
+    assert.equal(app.otherLink.getAttribute('aria-current'), 'true');
+    app.fire(previous.name, 'click');
+    assert.equal(app.group.open, true);
+    assert.equal(app.otherLink.parentElement.open, false);
+    assert.equal(app.otherLink.getAttribute('aria-current'), null);
+    assert.equal(app.link.getAttribute('aria-current'), 'true');
+    app.fire(dismiss.name, 'click');
+    assert.equal(app.link.getAttribute('aria-current'), null);
+});
+
 test('clicking the image pins the preview after pointer capture', () => {
     const app = setup();
     app.open();
@@ -183,6 +244,23 @@ test('clicking the image pins the preview after pointer capture', () => {
     app.fire('viewer', 'pointerleave', { relatedTarget: app.outside });
     assert.equal(app.viewer.removed, false);
     app.fire('document', 'click', { target: app.outside });
+    assert.equal(app.viewer.removed, true);
+});
+
+test('a pinned document keeps its menu and group open until the preview is dismissed', () => {
+    const app = setup();
+    app.open();
+    app.fire('viewer', 'pointerdown', { button: 0, target: app.viewer });
+    app.fire('viewer', 'click', { target: app.viewer });
+    app.fire('viewer', 'pointerleave', { relatedTarget: app.summary });
+    app.fire('document', 'pointerout', { target: app.summary, relatedTarget: app.outside });
+    app.fire('document', 'focusout', { target: app.link, relatedTarget: app.outside });
+    assert.equal(app.menu.open, true);
+    assert.equal(app.group.open, true);
+    assert.equal(app.viewer.removed, false);
+    app.fire('document', 'keydown', { key: 'Escape' });
+    assert.equal(app.menu.open, false);
+    assert.equal(app.group.open, false);
     assert.equal(app.viewer.removed, true);
 });
 

@@ -38,4 +38,21 @@ class CustomerAccountTest extends TestCase
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
         Notification::assertSentTo($user, VerifyEmail::class);
     }
+
+    public function test_gallery_window_is_validated_and_saved_only_for_the_current_account(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $rect = ['left' => 120, 'top' => 30, 'width' => 840, 'height' => 600];
+        $url = route('customer.gallery-window.update');
+        $this->putJson($url, $rect)->assertUnauthorized();
+        $this->actingAs($user)->putJson($url, $rect + ['user_id' => $other->id])->assertNoContent();
+        $this->putJson($url, ['width' => -1] + $rect)->assertJsonValidationErrors('width');
+        $this->assertEquals($rect, $user->fresh()->gallery_window);
+        $this->get(route('eshop.catalog.index'))->assertSee('data-saved="'.e(json_encode($rect)).'"', false);
+        $this->assertNull($other->fresh()->gallery_window);
+        $this->deleteJson(route('customer.gallery-window.reset'))->assertNoContent();
+        $this->assertNull($user->fresh()->gallery_window);
+        $this->delete(route('customer.gallery-window.reset'))->assertRedirect();
+    }
 }

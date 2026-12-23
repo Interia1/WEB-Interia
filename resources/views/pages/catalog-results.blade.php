@@ -148,6 +148,7 @@
                                                 <li><a href="{{ $file['url'] ?? route('eshop.product.file', [$product, $key, $id], false) }}" target="_blank" rel="noopener noreferrer"
                                                     @if (preg_match('/\.pdf$/i', $file['name'])) data-file-pdf
                                                     @elseif (preg_match('/\.(?:png|jpe?g|webp|gif|avif|bmp|svg)$/i', $file['name'])) data-file-image
+                                                    @else data-file-other
                                                     @endif>{{ $file['name'] }}</a></li>
                                             @endforeach
                                         </ul>

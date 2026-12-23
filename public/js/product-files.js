@@ -1,4 +1,5 @@
 (() => {
+    const previewLinks = 'a[data-file-image], a[data-file-pdf], a[data-file-other], a[data-product-image]';
     let active;
     const position = menu => {
         const { left, width } = menu.getBoundingClientRect();
@@ -17,6 +18,7 @@
     }, true);
     window.addEventListener('resize', () => {
         if (active?.open) position(active);
+        if (isCatalogImage(source)) alignWithProductCode(source);
     });
     const close = () => {
         if (!active) return;
@@ -26,25 +28,28 @@
         active = null;
     };
 
+    const openGroup = (menu, group) => {
+        menu.querySelectorAll('details[open]').forEach(item => { if (item !== group) item.open = false; });
+        group.open = true;
+    };
     document.addEventListener('pointerover', event => {
         if (event.pointerType !== 'mouse') return;
         const summary = event.target.closest('.shop-product-files summary');
         if (!summary || summary.contains(event.relatedTarget)) return;
         const menu = summary.closest('.shop-product-files');
         if (active !== menu) {
+            if (pinned && active?.contains(source)) return;
             if (!pinned) hide();
             close();
         }
         active = menu;
         const details = summary.parentElement;
-        if (details !== menu) {
-            menu.querySelectorAll('details[open]').forEach(group => { group.open = group === details; });
-        }
-        details.open = true;
+        if (details === menu) menu.open = true;
+        else openGroup(menu, details);
     });
 
     document.addEventListener('pointerout', event => {
-        if (event.pointerType !== 'mouse' || !active?.contains(event.target)) return;
+        if (event.pointerType !== 'mouse' || !active?.contains(event.target) || (pinned && active.contains(source))) return;
         if (!active.contains(event.relatedTarget) && !viewer.contains(event.relatedTarget)) {
             if (!pinned) hide();
             if (!active.contains(document.activeElement)) close();
@@ -57,10 +62,10 @@
         const menu = event.target.closest('.shop-product-files');
         if (menu !== active) close();
         active = menu;
-        const thumbnail = event.target.closest('a[data-product-image]');
-        if (thumbnail) {
+        const link = event.target.closest(previewLinks);
+        if (link && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) {
             event.preventDefault();
-            if (source !== thumbnail) show(thumbnail);
+            if (source !== link) show(link);
             pinned = true;
             dismiss.focus({ preventScroll: true });
         }
@@ -99,7 +104,7 @@
     viewer.append(stage);
     const controls = document.createElement('nav');
     controls.className = 'shop-gallery-controls';
-    controls.setAttribute('aria-label', 'Fotogaléria produktu');
+    controls.setAttribute('aria-label', 'Ovládanie náhľadu');
     const button = (text, label, action) => {
         const control = document.createElement('button');
         control.type = 'button';
@@ -177,6 +182,7 @@
         viewer.remove();
         strip.replaceChildren();
         image.removeAttribute('src');
+        photos[photoIndex]?.attachment?.removeAttribute('aria-current');
         const menu = source?.closest('.shop-product-files');
         if (menu) delete menu.dataset.previewMenu;
         source = drag = null;
@@ -185,13 +191,22 @@
     };
     const dismissPreview = () => {
         const trigger = source;
+        const menu = trigger?.closest('.shop-product-files');
         const restoreFocus = viewer.contains(document.activeElement);
         hide();
-        if (restoreFocus) trigger?.focus({ preventScroll: true });
+        if (menu && menu === active) close();
+        if (restoreFocus) (menu?.querySelector('summary') ?? trigger)?.focus({ preventScroll: true });
     };
     const selectPhoto = index => {
         strip.children[photoIndex]?.removeAttribute('aria-current');
+        photos[photoIndex]?.attachment?.removeAttribute('aria-current');
         photoIndex = (index + photos.length) % photos.length;
+        const attachment = photos[photoIndex].attachment;
+        if (attachment) {
+            source = attachment;
+            openGroup(active, attachment.closest('details'));
+            attachment.setAttribute('aria-current', 'true');
+        }
         const current = strip.children[photoIndex];
         if (current) {
             current.setAttribute('aria-current', 'true');
@@ -200,11 +215,15 @@
         reset();
         status.textContent = 'Načítava sa obrázok…';
         counter.textContent = `${photoIndex + 1} / ${photos.length}`;
-        const { url, pdf } = photos[photoIndex];
+        const { url, pdf, other, name } = photos[photoIndex];
         releasePdf();
-        original.hidden = !pdf;
-        if (pdf) {
-            original.href = url;
+        original.hidden = !pdf && !name;
+        original.href = url;
+        image.alt = name || source.getAttribute('aria-label') || '';
+        if (other) {
+            image.removeAttribute('src');
+            status.textContent = `${name} – pre túto prílohu nie je dostupný priamy náhľad.`;
+        } else if (pdf) {
             image.removeAttribute('src');
             status.textContent = 'Načítava sa prvá strana PDF…';
             previewPdf(url, revision);
@@ -219,56 +238,66 @@
         if (source && image.hasAttribute('src')) status.textContent = 'Obrázok sa nepodarilo načítať.';
     });
 
+    const isCatalogImage = link => link?.hasAttribute('data-product-image') && link.closest('[data-live-catalog]');
+    const alignWithProductCode = link => {
+        const code = link.closest('.shop-product-row').querySelector('.shop-product-code');
+        viewer.style.setProperty('--product-code-left', `${code.getBoundingClientRect().left}px`);
+        viewer.style.setProperty('--gallery-nav-height', `${document.querySelector('.site-nav').getBoundingClientRect().height}px`);
+    };
     const show = link => {
         hide();
         source = link;
         active = link.closest('.shop-product-files');
         if (active) active.dataset.previewMenu = '';
         const isGallery = link.hasAttribute('data-product-image');
+        const adjustable = Boolean(active || isCatalogImage(link));
+        viewer.classList.toggle('shop-adjustable-preview', adjustable);
         viewer.classList.toggle('shop-product-image-preview', isGallery);
-        controls.hidden = !isGallery;
+        viewer.classList.toggle('shop-catalog-image-preview', Boolean(isCatalogImage(link)));
+        if (isCatalogImage(link)) alignWithProductCode(link);
+        controls.hidden = false;
         reset();
         image.alt = link.getAttribute('aria-label') || link.textContent.trim();
-        if (isGallery) {
-            photos = JSON.parse(link.dataset.photos);
-            previous.hidden = next.hidden = counter.hidden = photos.length < 2;
-            strip.hidden = photos.length < 2;
-            if (!strip.hidden) {
-                photos.forEach(({ url, pdf }, index) => {
-                    const activate = () => { if (index !== photoIndex) selectPhoto(index); };
-                    const tile = button(pdf ? 'PDF' : '', `${pdf ? 'PDF' : 'Obrázok'} ${index + 1} z ${photos.length}`, activate);
-                    tile.addEventListener('pointerenter', event => {
-                        if (event.pointerType === 'mouse') activate();
-                    });
-                    tile.className = 'shop-gallery-thumbnail';
-                    if (!pdf) {
-                        const preview = document.createElement('img');
-                        preview.alt = '';
-                        preview.loading = 'lazy';
-                        preview.referrerPolicy = 'no-referrer';
-                        preview.src = url;
-                        tile.append(preview);
-                    }
-                    strip.append(tile);
-                });
+        const attachments = isGallery ? [] : Array.from(active.querySelectorAll(previewLinks));
+        photos = isGallery ? JSON.parse(link.dataset.photos) : attachments.map(item => ({
+            attachment: item, url: item.href, name: item.textContent.trim(), pdf: item.hasAttribute('data-file-pdf'), other: item.hasAttribute('data-file-other'),
+        }));
+        original.textContent = isGallery ? 'Otvoriť PDF' : 'Otvoriť prílohu';
+        previous.disabled = next.disabled = photos.length < 2;
+        photos.forEach(({ url, pdf, other, name }, index) => {
+            const activate = () => { if (index !== photoIndex) selectPhoto(index); };
+            const tile = button(pdf ? 'PDF' : other ? 'Súbor' : '', `${name || (pdf ? 'PDF' : 'Obrázok')} ${index + 1} z ${photos.length}`, activate);
+            tile.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'mouse') activate();
+            });
+            tile.className = 'shop-gallery-thumbnail';
+            if (!pdf && !other) {
+                const preview = document.createElement('img');
+                preview.alt = '';
+                preview.loading = 'lazy';
+                preview.referrerPolicy = 'no-referrer';
+                preview.src = url;
+                tile.append(preview);
             }
-            selectPhoto(0);
-        } else if (link.hasAttribute('data-file-pdf')) {
-            status.textContent = 'Načítava sa prvá strana PDF…';
-            previewPdf(link.href, revision);
-        } else {
-            status.textContent = 'Načítava sa obrázok…';
-            image.src = link.href;
-        }
+            strip.append(tile);
+        });
+        selectPhoto(isGallery ? 0 : attachments.indexOf(link));
         document.body.append(viewer);
+        if (adjustable) viewer.dispatchEvent(new Event('catalog:preview-open', { bubbles: true }));
     };
 
     document.addEventListener('pointerover', event => {
-        const link = event.target.closest('a[data-file-image], a[data-file-pdf], a[data-product-image]');
-        if (event.pointerType !== 'mouse' || !link || pinned) return;
+        const link = event.target.closest(previewLinks);
+        if (event.pointerType !== 'mouse' || !link) return;
+        const switchProduct = isCatalogImage(link) && isCatalogImage(source);
+        if (pinned && !switchProduct) return;
         clearTimeout(leaveTimer);
         if (link === source || link.contains(event.relatedTarget)) return;
-        if (link.hasAttribute('data-product-image') && link.closest('[data-live-catalog]')) {
+        if (switchProduct) {
+            const keepPinned = pinned;
+            show(link);
+            pinned = keepPinned;
+        } else if (isCatalogImage(link)) {
             if (source) hide();
             clearTimeout(openTimer);
             openTimer = setTimeout(() => {
@@ -289,6 +318,10 @@
 
     const leaveViewer = target => {
         if (pinned || drag) return;
+        if (isCatalogImage(source)) {
+            if (!source.contains(target)) leaveTimer = setTimeout(hide, 500);
+            return;
+        }
         hide();
         if (active && !active.contains(target) && !active.contains(document.activeElement)) close();
     };
@@ -308,6 +341,7 @@
         draw();
     }, { passive: false });
     viewer.addEventListener('pointerdown', event => {
+        if (event.target.closest('.catalog-window-tools') || (event.button === 0 && active?.contains(source))) pinned = true;
         if (event.button === 1) {
             event.preventDefault();
             reset();

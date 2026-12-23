@@ -177,6 +177,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/moj-ucet', [AccountController::class, 'edit'])->name('customer.account.edit');
     Route::put('/moj-ucet', [AccountController::class, 'update'])->name('customer.account.update');
     Route::put('/moj-ucet/skratky', [HomeShortcutController::class, 'update'])->name('customer.home-shortcuts.update');
+    Route::put('/moj-ucet/okno-galerie', [AccountController::class, 'saveGalleryWindow'])->name('customer.gallery-window.update');
+    Route::delete('/moj-ucet/okno-galerie', [AccountController::class, 'resetGalleryWindow'])->name('customer.gallery-window.reset');
 });
 
 Route::prefix('interna')->name('internal.')->middleware(['auth', 'verified', 'can:access-internal'])->group(function () {

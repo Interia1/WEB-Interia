@@ -148,19 +148,29 @@ otvori sa vlavo. Prvy subor je na urovni vybranej skupiny, dalsie su pod nim.
 Odkaz na subor sa otvori v novej karte alebo okne;
 formaty, ktore prehliadac nevie zobrazit, sa stiahnu.
 Pri prejdeni mysou na nazov obrazka alebo PDF sa otvori nahlad. Pri PDF
-prehliadac lokalne vykresli prvu stranu; klik na nazov otvori cely dokument.
+prehliadac lokalne vykresli prvu stranu; **Otvoriť prílohu** otvori cely dokument.
 Ak zabezpecenie stranky nepovoli nacitanie externeho PDF alebo je dokument
 chraneny heslom, zostava dostupny povodny odkaz. Koliesko
 meni priblizenie, tahanie lavym tlacidlom posuva obrazok a stlacenie kolieska
 obnovi povodny pohlad. Klik na obrazok pripne nahlad aj po odchode mysi;
-klik mimo obrazka alebo Escape ho zatvori. Nahlady sa zobrazuju v strede
-obrazovky. Pri presune z odkazu na obrazok nahlad caka bez casoveho limitu.
+klik mimo obrazka alebo Escape ho zatvori. Kliknutim na nazov prilohy sa okno
+pripne aj na dotykovej obrazovke.
 Po dosiahnuti obrazka sa nepripnuty nahlad zavrie hned pri opusteni samotneho
 obrazka, aj ked kurzor zostane v prazdnom okraji okna.
-Menu s vybranou skupinou zostava viditelne aj nad nahladom.
+Menu s vybranou skupinou zostava viditelne aj nad nahladom. Po kliknuti
+do okna dokumentacie zostane rozbalene aj po odchode mysou. Zatvorenie
+pripnuteho okna cez **Zavrieť**, Escape alebo klik mimo okna a menu zavrie aj zoznam.
 Po odchode z nahladu zostane rozbalene az do kliknutia mimo menu, stlacenia
 Escape alebo vyberu ineho menu.
-Webove odkazy nemaju nahlad; kliknutim sa otvoria v novej karte.
+Vsetky skupiny priloh pouzivaju rovnaku listu na presun, oba dolne uchyty
+a spodny pas miniatur na prepinanie medzi viditelnymi prilohami produktu.
+Pri prechode mysou po miniaturach aj pri prepinani sipkami sa v ponuke
+otvori skupina zobrazenej prilohy a zvyrazni sa jej nazov.
+Pri jedinej polozke zostane miniatura aj pocitadlo 1 / 1 viditelne; sipky su neaktivne.
+Predvolene okno priloh na pocitaci zacina pri lavom hornom okraji a zabera
+tri stvrtiny sirky obrazovky, aby vpravo zostal priestor pre ponuku priloh.
+Vlastna ulozena poloha a velkost maju prednost, rovnako ako vo fotogalerii. Pri modeloch, archivoch alebo
+webovych odkazoch bez priameho nahladu sa zobrazi nazov a **Otvoriť prílohu**.
 
 Prihlaseni pouzivatelia si mozu ukladat oblubene produkty a vytvarat pomenovane
 kosiky. Tlacidlo **Do kosika** pridava do predvoleneho kosika; prejdenim mysou
@@ -269,8 +279,20 @@ WebP aj PDF z pocitaca alebo vlozit priame odkazy. Pri PDF sa zobrazi prva
 strana; cez **Otvoriť PDF** otvorite cely dokument. V spodnom pase mozete
 prejdenim mysou alebo kliknutim na miniaturu fotografie ci polozku PDF priamo prepnut nahlad.
 Aktivna polozka ma modry ramik. V hlavnom katalogu sa pri prejdeni mysou
-nad obrazok produktu caka pol sekundy; kliknutie a prepinanie v galerii su okamzite. Nahlad otvorte
+nad prvym obrazkom produktu caka pol sekundy. Na pocitaci sa galeria otvara
+vpravo pod hlavnym menu, s malym odstupom od dolneho a praveho okraja.
+Nalavo zostane aspon 23 % sirky pre zoznam produktov.
+Po prejdeni na miniaturu dalsieho produktu vlavo sa otvoreny nahlad
+prepne okamzite. Kliknutie a prepinanie v galerii su tiez okamzite. Nahlad otvorte
 prejdenim mysou alebo kliknutim na miniaturu. Ako prvy sa zobrazi hlavny
 obrazok, ak je zadany, inak prva fotografia galerie. Sipky prepnu fotografiu,
 koliesko priblizi obrazok a tahanim ho posuniete. Nahlad zatvorite cez
 **Zavrieť** alebo Escape. Bez fotografie zostane iba ikona balicka.
+
+Na pocitaci potiahnite hornu listu **Presunúť okno** pre premiestnenie alebo
+lavy alebo pravy dolny roh pre zmenu velkosti. Poloha a rozmery platia pre dalsie produkty
+pocas navstevy e-shopu. Prihlaseny pouzivatel s overenym e-mailom ich moze cez
+**Uložiť nastavenia okna** pouzit aj pri dalsich navstevach. V **Môj účet**
+moze ulozene nastavenie zrusit. Aj priamo v liste galerie a priloh je
+**Obnoviť predvolené nastavenie**: obnovi polohu a velkost, pre prihlaseny
+overeny ucet zrusi aj jeho ulozene nastavenie. Na malej obrazovke ostava povodny nahlad.

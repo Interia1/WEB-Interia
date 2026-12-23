@@ -207,5 +207,6 @@
 <script src="/assets/history-navigation.js?v={{ filemtime(public_path('js/history-navigation.js')) }}"></script>
 <script src="/js/cart-picker.js?v={{ filemtime(public_path('js/cart-picker.js')) }}" defer></script>
 @stack('scripts')
+<script src="/js/catalog-window.js?v={{ filemtime(public_path('js/catalog-window.js')) }}" defer></script>
 </body>
 </html>
