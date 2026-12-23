@@ -49,10 +49,19 @@ class CustomerAccountTest extends TestCase
         $this->actingAs($user)->putJson($url, $rect + ['user_id' => $other->id])->assertNoContent();
         $this->putJson($url, ['width' => -1] + $rect)->assertJsonValidationErrors('width');
         $this->assertEquals($rect, $user->fresh()->gallery_window);
-        $this->get(route('eshop.catalog.index'))->assertSee('data-saved="'.e(json_encode($rect)).'"', false);
+        $document = ['left' => 30, 'top' => 50, 'width' => 720, 'height' => 550];
+        $this->putJson($url, ['type' => 'document'] + $document)->assertNoContent();
+        $this->actingAs($user->fresh())->get(route('eshop.catalog.index'))
+            ->assertSee('data-saved="'.e(json_encode(['gallery' => $rect, 'document' => $document])).'"', false);
         $this->assertNull($other->fresh()->gallery_window);
+        $this->assertNull($other->fresh()->document_window);
         $this->deleteJson(route('customer.gallery-window.reset'))->assertNoContent();
         $this->assertNull($user->fresh()->gallery_window);
+        $this->assertEquals($document, $user->fresh()->document_window);
+        $this->putJson($url, ['type' => 'gallery'] + $rect)->assertNoContent();
+        $this->deleteJson($url, ['type' => 'document'])->assertNoContent();
+        $this->assertNull($user->fresh()->document_window);
+        $this->assertEquals($rect, $user->fresh()->gallery_window);
         $this->delete(route('customer.gallery-window.reset'))->assertRedirect();
     }
 }

@@ -75,6 +75,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'marketing_consent_at' => 'datetime',
             'home_shortcuts' => 'array',
             'gallery_window' => 'array',
+            'document_window' => 'array',
         ];
     }
 

@@ -16,6 +16,13 @@ class AccountController extends Controller
         return view('pages.customer.account', ['user' => $request->user()]);
     }
 
+    private function windowColumn(Request $request): string
+    {
+        $validated = $request->validate(['type' => ['sometimes', 'required', Rule::in(['gallery', 'document'])]]);
+
+        return ($validated['type'] ?? 'gallery') === 'document' ? 'document_window' : 'gallery_window';
+    }
+
     public function saveGalleryWindow(Request $request): Response
     {
         $window = $request->validate([
@@ -24,7 +31,7 @@ class AccountController extends Controller
             'width' => ['required', 'integer', 'between:1,65535'],
             'height' => ['required', 'integer', 'between:1,65535'],
         ]);
-        $request->user()->gallery_window = array_map('intval', $window);
+        $request->user()->setAttribute($this->windowColumn($request), array_map('intval', $window));
         $request->user()->save();
 
         return response()->noContent();
@@ -32,11 +39,11 @@ class AccountController extends Controller
 
     public function resetGalleryWindow(Request $request): RedirectResponse|Response
     {
-        $request->user()->gallery_window = null;
+        $request->user()->setAttribute($this->windowColumn($request), null);
         $request->user()->save();
 
         return $request->expectsJson() ? response()->noContent()
-            : back()->with('status', 'Obnovili sa predvolené rozmery a poloha galérie.');
+            : back()->with('status', 'Obnovili sa predvolené rozmery a poloha okna.');
     }
 
     public function update(Request $request): RedirectResponse

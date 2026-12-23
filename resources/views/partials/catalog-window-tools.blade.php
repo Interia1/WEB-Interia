@@ -1,4 +1,4 @@
-<template id="catalog-window-tools" data-user="{{ auth()->id() ?? 'guest' }}" data-saved="{{ json_encode(auth()->user()?->gallery_window) }}">
+<template id="catalog-window-tools" data-user="{{ auth()->id() ?? 'guest' }}" data-saved="{{ json_encode(['gallery' => auth()->user()?->gallery_window, 'document' => auth()->user()?->document_window]) }}">
     <div class="catalog-window-tools">
         <strong data-window-move>⠿ Presunúť okno</strong>
         @if (auth()->user()?->hasVerifiedEmail())

@@ -295,4 +295,6 @@ pocas navstevy e-shopu. Prihlaseny pouzivatel s overenym e-mailom ich moze cez
 **Uložiť nastavenia okna** pouzit aj pri dalsich navstevach. V **Môj účet**
 moze ulozene nastavenie zrusit. Aj priamo v liste galerie a priloh je
 **Obnoviť predvolené nastavenie**: obnovi polohu a velkost, pre prihlaseny
-overeny ucet zrusi aj jeho ulozene nastavenie. Na malej obrazovke ostava povodny nahlad.
+overeny ucet zrusi aj jeho ulozene nastavenie. Okno obrazkov a okno dokumentacie
+si pamataju polohu a velkost samostatne; ulozenie ani obnovenie jedneho nezmeni druhe.
+Na malej obrazovke ostava povodny nahlad.

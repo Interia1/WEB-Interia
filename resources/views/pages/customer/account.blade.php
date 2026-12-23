@@ -26,18 +26,20 @@
                         <div><label class="form-label" for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required></div>
                         <button class="btn btn-primary" type="submit">Uložiť účet</button>
                     </form>
-                    <h2 class="h5 mt-4">Okno galérie v e-shope</h2>
-                    @if ($user->gallery_window)
-                        <p>Uložená veľkosť: {{ $user->gallery_window['width'] }} × {{ $user->gallery_window['height'] }} px.
-                            Poloha: {{ $user->gallery_window['left'] }} px zľava, {{ $user->gallery_window['top'] }} px zhora.</p>
-                        <form method="post" action="{{ route('customer.gallery-window.reset') }}">
+                    @foreach (['gallery' => 'Okno galérie v e-shope', 'document' => 'Okno dokumentácie v e-shope'] as $type => $title)
+                    <h2 class="h5 mt-4">{{ $title }}</h2>
+                    @if ($rect = $user->getAttribute($type.'_window'))
+                        <p>Uložená veľkosť: {{ $rect['width'] }} × {{ $rect['height'] }} px.
+                            Poloha: {{ $rect['left'] }} px zľava, {{ $rect['top'] }} px zhora.</p>
+                        <form method="post" action="{{ route('customer.gallery-window.reset', ['type' => $type]) }}">
                             @csrf
                             @method('DELETE')
                             <button class="btn btn-outline-secondary" type="submit">Obnoviť predvolené nastavenie</button>
                         </form>
                     @else
-                        <p>Používa sa predvolená poloha a veľkosť. V galérii na počítači môžete okno upraviť a uložiť do účtu.</p>
+                        <p>Používa sa predvolená poloha a veľkosť. Na počítači môžete okno upraviť a uložiť do účtu.</p>
                     @endif
+                    @endforeach
                 </div></div>
             </div>
         </div>
